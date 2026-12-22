@@ -8,6 +8,190 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type BusinessMember struct {
+	ID        pgtype.UUID        `json:"id"`
+	ProfileID pgtype.UUID        `json:"profile_id"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	Email     string             `json:"email"`
+	Role      string             `json:"role"`
+	Status    string             `json:"status"`
+	InvitedBy pgtype.UUID        `json:"invited_by"`
+	InvitedAt pgtype.Timestamptz `json:"invited_at"`
+	JoinedAt  pgtype.Timestamptz `json:"joined_at"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+type BusinessProfile struct {
+	ProfileID                  pgtype.UUID        `json:"profile_id"`
+	VerificationTier           int16              `json:"verification_tier"`
+	TierUpdatedAt              pgtype.Timestamptz `json:"tier_updated_at"`
+	Industry                   string             `json:"industry"`
+	BusinessType               string             `json:"business_type"`
+	Website                    *string            `json:"website"`
+	CompanySize                string             `json:"company_size"`
+	ContactRole                *string            `json:"contact_role"`
+	Goals                      []string           `json:"goals"`
+	TargetPrimaryCountry       *string            `json:"target_primary_country"`
+	TargetOtherCountries       []string           `json:"target_other_countries"`
+	TargetAgeRanges            []string           `json:"target_age_ranges"`
+	TargetLanguages            []string           `json:"target_languages"`
+	PreferredPlatforms         []string           `json:"preferred_platforms"`
+	PreferredNiches            []string           `json:"preferred_niches"`
+	PreferredContentFormats    []string           `json:"preferred_content_formats"`
+	CreatedAt                  pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                  pgtype.Timestamptz `json:"updated_at"`
+	RepresentativeVerifiedAt   pgtype.Timestamptz `json:"representative_verified_at"`
+	RepresentativeKycExpiresAt pgtype.Timestamptz `json:"representative_kyc_expires_at"`
+	RepresentativeVerifiedBy   pgtype.UUID        `json:"representative_verified_by"`
+	RepresentativeRole         *string            `json:"representative_role"`
+	BusinessVerifiedAt         pgtype.Timestamptz `json:"business_verified_at"`
+	BusinessVerifiedBy         pgtype.UUID        `json:"business_verified_by"`
+	BusinessVerifiedRole       *string            `json:"business_verified_role"`
+	BusinessLegalName          *string            `json:"business_legal_name"`
+	BusinessRegistrationNumber *string            `json:"business_registration_number"`
+	BusinessRegistryCountry    *string            `json:"business_registry_country"`
+	BusinessRegistryStatus     *string            `json:"business_registry_status"`
+}
+
+type BusinessVerification struct {
+	ID                pgtype.UUID        `json:"id"`
+	ProfileID         pgtype.UUID        `json:"profile_id"`
+	UserID            pgtype.UUID        `json:"user_id"`
+	Provider          string             `json:"provider"`
+	ProviderSessionID *string            `json:"provider_session_id"`
+	SessionUrl        *string            `json:"session_url"`
+	Status            string             `json:"status"`
+	ConsentGivenAt    pgtype.Timestamptz `json:"consent_given_at"`
+	SubmittedAt       pgtype.Timestamptz `json:"submitted_at"`
+	DecidedAt         pgtype.Timestamptz `json:"decided_at"`
+	LastEventAt       pgtype.Timestamptz `json:"last_event_at"`
+	Decision          []byte             `json:"decision"`
+	Summary           []byte             `json:"summary"`
+	FailureReason     *string            `json:"failure_reason"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+}
+
+type Campaign struct {
+	ID             pgtype.UUID        `json:"id"`
+	OwnerUserID    pgtype.UUID        `json:"owner_user_id"`
+	Title          string             `json:"title"`
+	Description    string             `json:"description"`
+	Currency       string             `json:"currency"`
+	BudgetMinor    int64              `json:"budget_minor"`
+	Status         string             `json:"status"`
+	FundedMinor    int64              `json:"funded_minor"`
+	AllocatedMinor int64              `json:"allocated_minor"`
+	RefundedMinor  int64              `json:"refunded_minor"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+type CampaignAward struct {
+	ID                  pgtype.UUID        `json:"id"`
+	CampaignID          pgtype.UUID        `json:"campaign_id"`
+	CreatorUserID       pgtype.UUID        `json:"creator_user_id"`
+	Currency            string             `json:"currency"`
+	AmountMinor         int64              `json:"amount_minor"`
+	Status              string             `json:"status"`
+	IdempotencyKey      *string            `json:"idempotency_key"`
+	LedgerTransactionID pgtype.UUID        `json:"ledger_transaction_id"`
+	FailureReason       *string            `json:"failure_reason"`
+	ReleasedAt          pgtype.Timestamptz `json:"released_at"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+}
+
+type CreatorProfile struct {
+	ProfileID                        pgtype.UUID        `json:"profile_id"`
+	ContentLanguages                 []string           `json:"content_languages"`
+	Niches                           []string           `json:"niches"`
+	ContentFormats                   []string           `json:"content_formats"`
+	AudiencePrimaryCountry           *string            `json:"audience_primary_country"`
+	AudienceOtherCountries           []string           `json:"audience_other_countries"`
+	AudienceAgeRanges                []string           `json:"audience_age_ranges"`
+	AvailabilityStatus               string             `json:"availability_status"`
+	MaxActiveCampaigns               int32              `json:"max_active_campaigns"`
+	TurnaroundDays                   int32              `json:"turnaround_days"`
+	NextAvailable                    pgtype.Date        `json:"next_available"`
+	WillingToTravel                  bool               `json:"willing_to_travel"`
+	AvailableForSponsoredPosts       bool               `json:"available_for_sponsored_posts"`
+	AvailableForBrandAmbassadorships bool               `json:"available_for_brand_ambassadorships"`
+	AvailableForProductReviews       bool               `json:"available_for_product_reviews"`
+	AvailableForAffiliateCampaigns   bool               `json:"available_for_affiliate_campaigns"`
+	AvailableForEventAppearances     bool               `json:"available_for_event_appearances"`
+	CreatedAt                        pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                        pgtype.Timestamptz `json:"updated_at"`
+}
+
+type CreatorReview struct {
+	ID             pgtype.UUID        `json:"id"`
+	ProfileID      pgtype.UUID        `json:"profile_id"`
+	UserID         pgtype.UUID        `json:"user_id"`
+	Status         string             `json:"status"`
+	Score          *int32             `json:"score"`
+	Tier           *string            `json:"tier"`
+	Signals        []byte             `json:"signals"`
+	LastError      *string            `json:"last_error"`
+	FetchedAt      pgtype.Timestamptz `json:"fetched_at"`
+	AutoDecideAt   pgtype.Timestamptz `json:"auto_decide_at"`
+	DecidedAt      pgtype.Timestamptz `json:"decided_at"`
+	DecisionSource *string            `json:"decision_source"`
+	DecidedBy      pgtype.UUID        `json:"decided_by"`
+	DecisionReason *string            `json:"decision_reason"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+type CreatorSocialAccount struct {
+	ID                 pgtype.UUID        `json:"id"`
+	ProfileID          pgtype.UUID        `json:"profile_id"`
+	Platform           string             `json:"platform"`
+	Handle             string             `json:"handle"`
+	ProfileUrl         string             `json:"profile_url"`
+	BestPosts          []string           `json:"best_posts"`
+	Niches             []string           `json:"niches"`
+	ContentFormats     []string           `json:"content_formats"`
+	Followers          *int64             `json:"followers"`
+	AverageViews       *int64             `json:"average_views"`
+	EngagementRate     pgtype.Numeric     `json:"engagement_rate"`
+	MetricsSource      *string            `json:"metrics_source"`
+	MetricsUpdatedAt   pgtype.Timestamptz `json:"metrics_updated_at"`
+	VerifiedAt         pgtype.Timestamptz `json:"verified_at"`
+	VerificationMethod *string            `json:"verification_method"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+}
+
+type CryptoDeposit struct {
+	ID                  pgtype.UUID        `json:"id"`
+	UserID              pgtype.UUID        `json:"user_id"`
+	Provider            string             `json:"provider"`
+	Coin                string             `json:"coin"`
+	Network             string             `json:"network"`
+	TxHash              string             `json:"tx_hash"`
+	Address             string             `json:"address"`
+	AmountMinor         int64              `json:"amount_minor"`
+	Status              string             `json:"status"`
+	ConversionID        pgtype.UUID        `json:"conversion_id"`
+	LedgerTransactionID pgtype.UUID        `json:"ledger_transaction_id"`
+	FailureReason       *string            `json:"failure_reason"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+}
+
+type DiditWebhookEvent struct {
+	EventID     string             `json:"event_id"`
+	WebhookType string             `json:"webhook_type"`
+	SessionID   *string            `json:"session_id"`
+	Status      *string            `json:"status"`
+	Outcome     string             `json:"outcome"`
+	Payload     []byte             `json:"payload"`
+	ReceivedAt  pgtype.Timestamptz `json:"received_at"`
+	ProcessedAt pgtype.Timestamptz `json:"processed_at"`
+}
+
 type EmailDelivery struct {
 	IdempotencyKey string             `json:"idempotency_key"`
 	EmailType      string             `json:"email_type"`
@@ -21,13 +205,101 @@ type EmailDelivery struct {
 }
 
 type EmailVerification struct {
-	ID         pgtype.UUID        `json:"id"`
-	UserID     pgtype.UUID        `json:"user_id"`
-	OtpHash    string             `json:"otp_hash"`
-	TokenHash  string             `json:"token_hash"`
-	ExpiresAt  pgtype.Timestamptz `json:"expires_at"`
-	VerifiedAt pgtype.Timestamptz `json:"verified_at"`
-	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	OtpHash     string             `json:"otp_hash"`
+	TokenHash   string             `json:"token_hash"`
+	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	VerifiedAt  pgtype.Timestamptz `json:"verified_at"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	Attempts    int32              `json:"attempts"`
+	LockedUntil pgtype.Timestamptz `json:"locked_until"`
+}
+
+type FlutterwaveVirtualAccount struct {
+	ID                pgtype.UUID        `json:"id"`
+	UserID            pgtype.UUID        `json:"user_id"`
+	Provider          string             `json:"provider"`
+	Currency          string             `json:"currency"`
+	TxRef             string             `json:"tx_ref"`
+	Status            string             `json:"status"`
+	IdentityType      string             `json:"identity_type"`
+	IdentityEncrypted []byte             `json:"identity_encrypted"`
+	AccountNumber     *string            `json:"account_number"`
+	BankName          *string            `json:"bank_name"`
+	OrderRef          *string            `json:"order_ref"`
+	FlwRef            *string            `json:"flw_ref"`
+	LastError         *string            `json:"last_error"`
+	ProvisionedAt     pgtype.Timestamptz `json:"provisioned_at"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+}
+
+type FlutterwaveVirtualAccountDeposit struct {
+	ID                    pgtype.UUID        `json:"id"`
+	VirtualAccountID      pgtype.UUID        `json:"virtual_account_id"`
+	UserID                pgtype.UUID        `json:"user_id"`
+	Provider              string             `json:"provider"`
+	ProviderTransactionID string             `json:"provider_transaction_id"`
+	ProviderReference     *string            `json:"provider_reference"`
+	TxRef                 string             `json:"tx_ref"`
+	Currency              string             `json:"currency"`
+	AmountMinor           int64              `json:"amount_minor"`
+	Status                string             `json:"status"`
+	LedgerTransactionID   pgtype.UUID        `json:"ledger_transaction_id"`
+	FailureReason         *string            `json:"failure_reason"`
+	SucceededAt           pgtype.Timestamptz `json:"succeeded_at"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt             pgtype.Timestamptz `json:"updated_at"`
+}
+
+type FlutterwaveWebhookEvent struct {
+	ID                    pgtype.UUID        `json:"id"`
+	PayloadHash           string             `json:"payload_hash"`
+	EventType             string             `json:"event_type"`
+	ProviderTxRef         *string            `json:"provider_tx_ref"`
+	ProviderTransactionID *string            `json:"provider_transaction_id"`
+	Payload               []byte             `json:"payload"`
+	Status                string             `json:"status"`
+	Outcome               *string            `json:"outcome"`
+	Attempts              int32              `json:"attempts"`
+	LastError             *string            `json:"last_error"`
+	ReceivedAt            pgtype.Timestamptz `json:"received_at"`
+	ProcessedAt           pgtype.Timestamptz `json:"processed_at"`
+	UpdatedAt             pgtype.Timestamptz `json:"updated_at"`
+}
+
+type LedgerAccount struct {
+	ID           pgtype.UUID        `json:"id"`
+	AccountKey   string             `json:"account_key"`
+	AccountType  string             `json:"account_type"`
+	Currency     string             `json:"currency"`
+	NormalSide   string             `json:"normal_side"`
+	OwnerUserID  pgtype.UUID        `json:"owner_user_id"`
+	WalletBucket *string            `json:"wallet_bucket"`
+	BalanceMinor int64              `json:"balance_minor"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+}
+
+type LedgerEntry struct {
+	ID            pgtype.UUID        `json:"id"`
+	TransactionID pgtype.UUID        `json:"transaction_id"`
+	AccountID     pgtype.UUID        `json:"account_id"`
+	Currency      string             `json:"currency"`
+	Direction     string             `json:"direction"`
+	AmountMinor   int64              `json:"amount_minor"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+}
+
+type LedgerTransaction struct {
+	ID                    pgtype.UUID        `json:"id"`
+	IdempotencyKey        string             `json:"idempotency_key"`
+	Description           string             `json:"description"`
+	Currency              string             `json:"currency"`
+	Metadata              []byte             `json:"metadata"`
+	ReversesTransactionID pgtype.UUID        `json:"reverses_transaction_id"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
 }
 
 type PasswordReset struct {
@@ -40,6 +312,77 @@ type PasswordReset struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type PaymentIntent struct {
+	ID                     pgtype.UUID        `json:"id"`
+	UserID                 pgtype.UUID        `json:"user_id"`
+	Provider               string             `json:"provider"`
+	TxRef                  string             `json:"tx_ref"`
+	Currency               string             `json:"currency"`
+	AmountMinor            int64              `json:"amount_minor"`
+	Status                 string             `json:"status"`
+	ProviderTransactionID  *string            `json:"provider_transaction_id"`
+	ProviderStatus         *string            `json:"provider_status"`
+	FailureReason          *string            `json:"failure_reason"`
+	SucceededAt            pgtype.Timestamptz `json:"succeeded_at"`
+	CreatedAt              pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
+	ClientIdempotencyKey   *string            `json:"client_idempotency_key"`
+	CheckoutUrl            *string            `json:"checkout_url"`
+	CheckoutInitializingAt pgtype.Timestamptz `json:"checkout_initializing_at"`
+	CheckoutInitializedAt  pgtype.Timestamptz `json:"checkout_initialized_at"`
+	CheckoutLastError      *string            `json:"checkout_last_error"`
+}
+
+type Payout struct {
+	ID                            pgtype.UUID        `json:"id"`
+	UserID                        pgtype.UUID        `json:"user_id"`
+	Provider                      string             `json:"provider"`
+	ProviderReference             string             `json:"provider_reference"`
+	ProviderTransferID            *string            `json:"provider_transfer_id"`
+	ClientIdempotencyKey          *string            `json:"client_idempotency_key"`
+	Currency                      string             `json:"currency"`
+	AmountMinor                   int64              `json:"amount_minor"`
+	Corridor                      string             `json:"corridor"`
+	AccountBank                   string             `json:"account_bank"`
+	AccountNumberEncrypted        []byte             `json:"account_number_encrypted"`
+	AccountNumberLast4            string             `json:"account_number_last4"`
+	AccountName                   *string            `json:"account_name"`
+	Status                        string             `json:"status"`
+	ProviderStatus                *string            `json:"provider_status"`
+	FeeMinor                      int64              `json:"fee_minor"`
+	FailureReason                 *string            `json:"failure_reason"`
+	ReserveLedgerTransactionID    pgtype.UUID        `json:"reserve_ledger_transaction_id"`
+	CompletionLedgerTransactionID pgtype.UUID        `json:"completion_ledger_transaction_id"`
+	ReleaseLedgerTransactionID    pgtype.UUID        `json:"release_ledger_transaction_id"`
+	CompletedAt                   pgtype.Timestamptz `json:"completed_at"`
+	CreatedAt                     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                     pgtype.Timestamptz `json:"updated_at"`
+	PayoutDetailsEncrypted        []byte             `json:"payout_details_encrypted"`
+	DestinationCurrency           string             `json:"destination_currency"`
+	DestinationType               string             `json:"destination_type"`
+	DestinationAmountMinor        *int64             `json:"destination_amount_minor"`
+	ConversionTransferID          *string            `json:"conversion_transfer_id"`
+	FeeCurrency                   *string            `json:"fee_currency"`
+	ConversionAmountMinor         int64              `json:"conversion_amount_minor"`
+	ConversionFeeMinor            int64              `json:"conversion_fee_minor"`
+	ConversionFeeCurrency         *string            `json:"conversion_fee_currency"`
+}
+
+type Profile struct {
+	ID                    pgtype.UUID        `json:"id"`
+	UserID                pgtype.UUID        `json:"user_id"`
+	ProfileType           string             `json:"profile_type"`
+	DisplayName           string             `json:"display_name"`
+	Bio                   *string            `json:"bio"`
+	Country               string             `json:"country"`
+	City                  *string            `json:"city"`
+	Timezone              string             `json:"timezone"`
+	Status                string             `json:"status"`
+	OnboardingCompletedAt pgtype.Timestamptz `json:"onboarding_completed_at"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt             pgtype.Timestamptz `json:"updated_at"`
+}
+
 type RefreshToken struct {
 	ID        pgtype.UUID        `json:"id"`
 	UserID    pgtype.UUID        `json:"user_id"`
@@ -47,17 +390,69 @@ type RefreshToken struct {
 	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
 	RevokedAt pgtype.Timestamptz `json:"revoked_at"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	FamilyID  pgtype.UUID        `json:"family_id"`
+}
+
+type RepresentativeVerification struct {
+	ID                pgtype.UUID        `json:"id"`
+	ProfileID         pgtype.UUID        `json:"profile_id"`
+	UserID            pgtype.UUID        `json:"user_id"`
+	Provider          string             `json:"provider"`
+	ProviderSessionID *string            `json:"provider_session_id"`
+	SessionUrl        *string            `json:"session_url"`
+	Status            string             `json:"status"`
+	ConsentGivenAt    pgtype.Timestamptz `json:"consent_given_at"`
+	SubmittedAt       pgtype.Timestamptz `json:"submitted_at"`
+	DecidedAt         pgtype.Timestamptz `json:"decided_at"`
+	LastEventAt       pgtype.Timestamptz `json:"last_event_at"`
+	Decision          []byte             `json:"decision"`
+	Summary           []byte             `json:"summary"`
+	FailureReason     *string            `json:"failure_reason"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 }
 
 type User struct {
-	ID           pgtype.UUID      `json:"id"`
-	FirstName    string           `json:"first_name"`
-	LastName     string           `json:"last_name"`
-	Email        string           `json:"email"`
-	PhoneNumber  *string          `json:"phone_number"`
-	PasswordHash string           `json:"password_hash"`
-	Active       *bool            `json:"active"`
-	Verified     *bool            `json:"verified"`
-	CreatedAt    pgtype.Timestamp `json:"created_at"`
-	UpdatedAt    pgtype.Timestamp `json:"updated_at"`
+	ID                 pgtype.UUID        `json:"id"`
+	FirstName          string             `json:"first_name"`
+	LastName           string             `json:"last_name"`
+	Email              string             `json:"email"`
+	PhoneNumber        *string            `json:"phone_number"`
+	PasswordHash       string             `json:"password_hash"`
+	Active             *bool              `json:"active"`
+	Verified           *bool              `json:"verified"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	WelcomeEmailSentAt pgtype.Timestamptz `json:"welcome_email_sent_at"`
+	Nationality        string             `json:"nationality"`
+}
+
+type Wallet struct {
+	ID                 pgtype.UUID        `json:"id"`
+	UserID             pgtype.UUID        `json:"user_id"`
+	Currency           string             `json:"currency"`
+	PendingAccountID   pgtype.UUID        `json:"pending_account_id"`
+	AvailableAccountID pgtype.UUID        `json:"available_account_id"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+}
+
+type WalletConversion struct {
+	ID                     pgtype.UUID        `json:"id"`
+	UserID                 pgtype.UUID        `json:"user_id"`
+	Provider               string             `json:"provider"`
+	ProviderReference      string             `json:"provider_reference"`
+	ProviderTransferID     *string            `json:"provider_transfer_id"`
+	SourceCurrency         string             `json:"source_currency"`
+	DestinationCurrency    string             `json:"destination_currency"`
+	SourceAmountMinor      int64              `json:"source_amount_minor"`
+	DestinationAmountMinor int64              `json:"destination_amount_minor"`
+	Status                 string             `json:"status"`
+	FailureReason          *string            `json:"failure_reason"`
+	LedgerTransactionID    pgtype.UUID        `json:"ledger_transaction_id"`
+	CompletedAt            pgtype.Timestamptz `json:"completed_at"`
+	CreatedAt              pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
+	FeeMinor               int64              `json:"fee_minor"`
+	FeeCurrency            *string            `json:"fee_currency"`
 }

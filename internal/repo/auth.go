@@ -30,6 +30,13 @@ func NewAuthRepository(pool *pgxpool.Pool) *AuthRepository {
 
 var ErrInvalidOrExpiredCode = errors.New("invalid or expired verification code")
 
+type RefreshTokenState struct {
+	ID        uuid.UUID
+	FamilyID  uuid.UUID
+	RevokedAt *time.Time
+	ExpiresAt time.Time
+}
+
 // CreateWithVerification creates a user and their email verification
 // record within a single transaction.
 func (r *AuthRepository) CreateWithVerification(
@@ -51,6 +58,7 @@ func (r *AuthRepository) CreateWithVerification(
 		Email:        user.Email,
 		PasswordHash: user.PasswordHash,
 		PhoneNumber:  user.PhoneNumber,
+		Nationality:  user.Nationality,
 		Active:       &user.Active,
 		Verified:     &user.Verified,
 	})
@@ -59,6 +67,18 @@ func (r *AuthRepository) CreateWithVerification(
 	}
 
 	verification.UserID = uuid.UUID(created.ID.Bytes)
+
+	// Every user starts with one policy wallet in their nationality base
+	// currency. Creating it inside the signup transaction guarantees an account
+	// never exists without its wallet.
+	if err := ensureUserWalletTx(
+		ctx,
+		q,
+		uuid.UUID(created.ID.Bytes),
+		models.BaseCurrencyForNationality(created.Nationality),
+	); err != nil {
+		return nil, err
+	}
 
 	err = q.CreateEmailVerification(ctx, sqlc.CreateEmailVerificationParams{
 		UserID:    created.ID,
@@ -94,15 +114,7 @@ func (r *AuthRepository) GetEmailVerificationByUserID(
 		return nil, err
 	}
 
-	return &models.EmailVerification{
-		ID:         uuid.UUID(verification.ID.Bytes),
-		UserID:     uuid.UUID(verification.UserID.Bytes),
-		OTPHash:    verification.OtpHash,
-		TokenHash:  verification.TokenHash,
-		ExpiresAt:  verification.ExpiresAt.Time,
-		VerifiedAt: nullableTime(verification.VerifiedAt),
-		CreatedAt:  verification.CreatedAt.Time,
-	}, nil
+	return mapEmailVerification(verification), nil
 }
 
 func (r *AuthRepository) GetUserByEmail(
@@ -121,6 +133,7 @@ func (r *AuthRepository) GetUserByEmail(
 		row.Email,
 		row.PasswordHash,
 		row.PhoneNumber,
+		row.Nationality,
 		row.Active,
 		row.Verified,
 		row.CreatedAt,
@@ -128,16 +141,13 @@ func (r *AuthRepository) GetUserByEmail(
 	), nil
 }
 
-func (r *AuthRepository) VerifyEmail(
+// MarkEmailVerified marks the verification record as used and activates the
+// user in one transaction. The caller is responsible for comparing the
+// submitted OTP/token in constant time first.
+func (r *AuthRepository) MarkEmailVerified(
 	ctx context.Context,
 	userID string,
-	otpHash string,
-	tokenHash string,
 ) error {
-	if otpHash == "" && tokenHash == "" {
-		return errors.New("either otpHash or tokenHash must be provided")
-	}
-
 	id, err := parseUUID(userID)
 	if err != nil {
 		return err
@@ -151,11 +161,7 @@ func (r *AuthRepository) VerifyEmail(
 
 	q := r.queries.WithTx(tx)
 
-	_, err = q.VerifyEmail(ctx, sqlc.VerifyEmailParams{
-		UserID:  id,
-		Column2: otpHash,
-		Column3: tokenHash,
-	})
+	_, err = q.MarkEmailVerified(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrInvalidOrExpiredCode
 	}
@@ -168,6 +174,30 @@ func (r *AuthRepository) VerifyEmail(
 	}
 
 	return tx.Commit(ctx)
+}
+
+func (r *AuthRepository) IncrementVerificationAttempts(
+	ctx context.Context,
+	userID string,
+	maxAttempts int32,
+) (int32, *time.Time, error) {
+	id, err := parseUUID(userID)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	row, err := r.queries.IncrementVerificationAttempts(
+		ctx,
+		sqlc.IncrementVerificationAttemptsParams{
+			UserID:   id,
+			Attempts: maxAttempts,
+		},
+	)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	return row.Attempts, nullableTime(row.LockedUntil), nil
 }
 
 func (r *AuthRepository) UpdateEmailVerification(
@@ -212,6 +242,7 @@ func (r *AuthRepository) CreateRefreshToken(
 	ctx context.Context,
 	userID string,
 	tokenHash string,
+	familyID string,
 	expiresAt time.Time,
 ) error {
 	id, err := parseUUID(userID)
@@ -219,9 +250,15 @@ func (r *AuthRepository) CreateRefreshToken(
 		return err
 	}
 
+	family, err := parseUUID(familyID)
+	if err != nil {
+		return err
+	}
+
 	return r.queries.CreateRefreshToken(ctx, sqlc.CreateRefreshTokenParams{
 		UserID:    id,
 		TokenHash: tokenHash,
+		FamilyID:  family,
 		ExpiresAt: pgtype.Timestamptz{
 			Time:  expiresAt,
 			Valid: true,
@@ -234,9 +271,15 @@ func (r *AuthRepository) RotateRefreshToken(
 	userID string,
 	oldTokenHash string,
 	newTokenHash string,
+	familyID string,
 	newExpiresAt time.Time,
 ) error {
 	id, err := parseUUID(userID)
+	if err != nil {
+		return err
+	}
+
+	family, err := parseUUID(familyID)
 	if err != nil {
 		return err
 	}
@@ -260,6 +303,7 @@ func (r *AuthRepository) RotateRefreshToken(
 	err = q.InsertRefreshToken(ctx, sqlc.InsertRefreshTokenParams{
 		UserID:    id,
 		TokenHash: newTokenHash,
+		FamilyID:  family,
 		ExpiresAt: pgtype.Timestamptz{
 			Time:  newExpiresAt,
 			Valid: true,
@@ -270,6 +314,59 @@ func (r *AuthRepository) RotateRefreshToken(
 	}
 
 	return tx.Commit(ctx)
+}
+
+func (r *AuthRepository) GetRefreshTokenByHash(
+	ctx context.Context,
+	userID string,
+	tokenHash string,
+) (*RefreshTokenState, error) {
+	id, err := parseUUID(userID)
+	if err != nil {
+		return nil, err
+	}
+
+	row, err := r.queries.GetRefreshTokenByHash(
+		ctx,
+		sqlc.GetRefreshTokenByHashParams{
+			UserID:    id,
+			TokenHash: tokenHash,
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &RefreshTokenState{
+		ID:        uuid.UUID(row.ID.Bytes),
+		FamilyID:  uuid.UUID(row.FamilyID.Bytes),
+		RevokedAt: nullableTime(row.RevokedAt),
+		ExpiresAt: row.ExpiresAt.Time,
+	}, nil
+}
+
+func (r *AuthRepository) RevokeRefreshTokenFamily(
+	ctx context.Context,
+	familyID string,
+) (int64, error) {
+	family, err := parseUUID(familyID)
+	if err != nil {
+		return 0, err
+	}
+
+	return r.queries.RevokeRefreshTokenFamily(ctx, family)
+}
+
+func (r *AuthRepository) RevokeAllRefreshTokensForUser(
+	ctx context.Context,
+	userID string,
+) (int64, error) {
+	id, err := parseUUID(userID)
+	if err != nil {
+		return 0, err
+	}
+
+	return r.queries.RevokeAllRefreshTokensForUser(ctx, id)
 }
 
 func (r *AuthRepository) RevokeRefreshToken(
@@ -321,11 +418,210 @@ func (r *AuthRepository) GetUserByID(
 		row.Email,
 		row.PasswordHash,
 		row.PhoneNumber,
+		row.Nationality,
 		row.Active,
 		row.Verified,
 		row.CreatedAt,
 		row.UpdatedAt,
 	), nil
+}
+
+func (r *AuthRepository) UpdateUserPassword(
+	ctx context.Context,
+	userID string,
+	passwordHash string,
+) error {
+	id, err := parseUUID(userID)
+	if err != nil {
+		return err
+	}
+
+	return r.queries.UpdateUserPassword(ctx, sqlc.UpdateUserPasswordParams{
+		ID:           id,
+		PasswordHash: passwordHash,
+	})
+}
+
+func (r *AuthRepository) ClaimWelcomeEmail(
+	ctx context.Context,
+	userID string,
+) (bool, error) {
+	id, err := parseUUID(userID)
+	if err != nil {
+		return false, err
+	}
+
+	_, err = r.queries.ClaimWelcomeEmail(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+func (r *AuthRepository) ReleaseWelcomeEmail(
+	ctx context.Context,
+	userID string,
+) error {
+	id, err := parseUUID(userID)
+	if err != nil {
+		return err
+	}
+
+	return r.queries.ReleaseWelcomeEmail(ctx, id)
+}
+
+func (r *AuthRepository) CreatePasswordReset(
+	ctx context.Context,
+	userID string,
+	tokenHash string,
+	expiresAt time.Time,
+) (string, error) {
+	id, err := parseUUID(userID)
+	if err != nil {
+		return "", err
+	}
+
+	// Only the newest reset link should be valid.
+	if _, err := r.queries.RevokeUnusedPasswordResetsForUser(ctx, id); err != nil {
+		return "", err
+	}
+
+	resetID, err := r.queries.CreatePasswordReset(
+		ctx,
+		sqlc.CreatePasswordResetParams{
+			UserID:    id,
+			TokenHash: &tokenHash,
+			ExpiresAt: pgtype.Timestamptz{
+				Time:  expiresAt,
+				Valid: true,
+			},
+		},
+	)
+	if err != nil {
+		return "", err
+	}
+
+	return uuid.UUID(resetID.Bytes).String(), nil
+}
+
+func (r *AuthRepository) GetPasswordResetByTokenHash(
+	ctx context.Context,
+	tokenHash string,
+) (*models.PasswordReset, error) {
+	row, err := r.queries.GetPasswordResetByTokenHash(ctx, &tokenHash)
+	if err != nil {
+		return nil, err
+	}
+
+	return &models.PasswordReset{
+		ID:        uuid.UUID(row.ID.Bytes),
+		UserID:    uuid.UUID(row.UserID.Bytes),
+		ExpiresAt: row.ExpiresAt.Time,
+		UsedAt:    nullableTime(row.UsedAt),
+		CreatedAt: row.CreatedAt.Time,
+	}, nil
+}
+
+func (r *AuthRepository) MarkPasswordResetUsed(
+	ctx context.Context,
+	resetID string,
+) error {
+	id, err := parseUUID(resetID)
+	if err != nil {
+		return err
+	}
+
+	return r.queries.MarkPasswordResetUsed(ctx, id)
+}
+
+// ResetPassword consumes the reset token, updates the password and revokes
+// every refresh token for the user in one transaction.
+func (r *AuthRepository) ResetPassword(
+	ctx context.Context,
+	resetID string,
+	userID string,
+	passwordHash string,
+) error {
+	reset, err := parseUUID(resetID)
+	if err != nil {
+		return err
+	}
+
+	user, err := parseUUID(userID)
+	if err != nil {
+		return err
+	}
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	q := r.queries.WithTx(tx)
+
+	_, err = q.ConsumePasswordReset(ctx, reset)
+	if err != nil {
+		return err
+	}
+
+	if _, err := q.RevokeUnusedPasswordResetsForUser(ctx, user); err != nil {
+		return err
+	}
+
+	if err := q.UpdateUserPassword(ctx, sqlc.UpdateUserPasswordParams{
+		ID:           user,
+		PasswordHash: passwordHash,
+	}); err != nil {
+		return err
+	}
+
+	if _, err := q.RevokeAllRefreshTokensForUser(ctx, user); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
+}
+
+func (r *AuthRepository) CleanupExpired(
+	ctx context.Context,
+) (map[string]int64, error) {
+	result := make(map[string]int64)
+	var joined error
+
+	count, err := r.queries.DeleteExpiredRefreshTokens(ctx)
+	if err != nil {
+		joined = errors.Join(joined, err)
+	} else {
+		result["refresh_tokens"] = count
+	}
+
+	count, err = r.queries.DeleteStaleEmailVerifications(ctx)
+	if err != nil {
+		joined = errors.Join(joined, err)
+	} else {
+		result["email_verifications"] = count
+	}
+
+	count, err = r.queries.DeleteOldEmailDeliveries(ctx)
+	if err != nil {
+		joined = errors.Join(joined, err)
+	} else {
+		result["email_deliveries"] = count
+	}
+
+	count, err = r.queries.DeleteExpiredPasswordResets(ctx)
+	if err != nil {
+		joined = errors.Join(joined, err)
+	} else {
+		result["password_resets"] = count
+	}
+
+	return result, joined
 }
 
 // ClaimEmailDelivery attempts to acquire an email delivery.
@@ -423,6 +719,22 @@ func parseUUID(value string) (pgtype.UUID, error) {
 	return id, err
 }
 
+func mapEmailVerification(
+	row sqlc.GetEmailVerificationByUserIDRow,
+) *models.EmailVerification {
+	return &models.EmailVerification{
+		ID:          uuid.UUID(row.ID.Bytes),
+		UserID:      uuid.UUID(row.UserID.Bytes),
+		OTPHash:     row.OtpHash,
+		TokenHash:   row.TokenHash,
+		ExpiresAt:   row.ExpiresAt.Time,
+		VerifiedAt:  nullableTime(row.VerifiedAt),
+		Attempts:    row.Attempts,
+		LockedUntil: nullableTime(row.LockedUntil),
+		CreatedAt:   row.CreatedAt.Time,
+	}
+}
+
 func mapCreatedUser(row sqlc.CreateUserRow) *models.User {
 	return mapUser(
 		row.ID,
@@ -431,6 +743,7 @@ func mapCreatedUser(row sqlc.CreateUserRow) *models.User {
 		row.Email,
 		row.PasswordHash,
 		row.PhoneNumber,
+		row.Nationality,
 		row.Active,
 		row.Verified,
 		row.CreatedAt,
@@ -445,10 +758,11 @@ func mapUser(
 	email string,
 	passwordHash string,
 	phoneNumber *string,
+	nationality string,
 	active *bool,
 	verified *bool,
-	createdAt pgtype.Timestamp,
-	updatedAt pgtype.Timestamp,
+	createdAt pgtype.Timestamptz,
+	updatedAt pgtype.Timestamptz,
 ) *models.User {
 	return &models.User{
 		ID:           uuid.UUID(id.Bytes),
@@ -457,6 +771,7 @@ func mapUser(
 		Email:        email,
 		PasswordHash: passwordHash,
 		PhoneNumber:  phoneNumber,
+		Nationality:  nationality,
 		Active:       boolValue(active),
 		Verified:     boolValue(verified),
 		CreatedAt:    createdAt.Time,

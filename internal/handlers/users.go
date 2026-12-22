@@ -1,11 +1,13 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 
 	"top1/internal/services"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 )
 
 type UserHandler struct {
@@ -43,6 +45,13 @@ func (h *UserHandler) GetMe(c *gin.Context) {
 		userID.(string),
 	)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error": "Unauthorized",
+			})
+			return
+		}
+
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": "Failed to retrieve user",
 		})
@@ -63,6 +72,7 @@ func (h *UserHandler) GetMe(c *gin.Context) {
 			"last_name":    user.LastName,
 			"email":        user.Email,
 			"phone_number": user.PhoneNumber,
+			"nationality":  user.Nationality,
 			"verified":     user.Verified,
 			"created_at":   user.CreatedAt,
 		},

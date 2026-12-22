@@ -11,5 +11,6 @@ type EmailPayload struct {
 	Subject        string `json:"subject"`
 	Body           string `json:"body"`
 	IsHTML         bool   `json:"is_html"`
+	EmailType      string `json:"email_type,omitempty"`
 	VerificationID string `json:"verification_id,omitempty"`
 }

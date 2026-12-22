@@ -42,10 +42,15 @@ func (h *EmailHandler) HandleSendEmail(
 
 	idempotencyKey := payload.VerificationID
 
+	emailType := payload.EmailType
+	if emailType == "" {
+		emailType = "email_verification"
+	}
+
 	claimToken, claimed, err := h.authRepo.ClaimEmailDelivery(
 		ctx,
 		idempotencyKey,
-		"email_verification",
+		emailType,
 		payload.To,
 	)
 	if err != nil {

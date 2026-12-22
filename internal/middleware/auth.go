@@ -35,3 +35,42 @@ func AuthMiddleware(utilService *utils.UtilService) gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// RequireAdmin allows only authenticated users whose user ID is in the
+// ADMIN_USER_IDS allowlist. It must run after AuthMiddleware.
+func RequireAdmin(adminUserIDs []string) gin.HandlerFunc {
+	allowed := make(map[string]struct{}, len(adminUserIDs))
+	for _, id := range adminUserIDs {
+		trimmed := strings.ToLower(strings.TrimSpace(id))
+		if trimmed != "" {
+			allowed[trimmed] = struct{}{}
+		}
+	}
+
+	return func(c *gin.Context) {
+		userID, exists := c.Get("userID")
+		if !exists {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"error": "Unauthorized",
+			})
+			return
+		}
+
+		userIDString, ok := userID.(string)
+		if !ok || userIDString == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"error": "Unauthorized",
+			})
+			return
+		}
+
+		if _, ok := allowed[strings.ToLower(userIDString)]; !ok {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+				"error": "Admin access required",
+			})
+			return
+		}
+
+		c.Next()
+	}
+}

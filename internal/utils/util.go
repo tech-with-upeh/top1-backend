@@ -29,9 +29,12 @@ func NewUtilService(cfg *config.Config) *UtilService {
 }
 
 const (
-	AccessTokenDuration  = 15 * time.Minute
+	AccessTokenDuration  = 60 * time.Minute
 	RefreshTokenDuration = 24 * time.Hour
 	RememberMeDuration   = 30 * 24 * time.Hour
+
+	TokenTypeAccess  = "access"
+	TokenTypeRefresh = "refresh"
 )
 
 var (
@@ -51,28 +54,42 @@ func (u *UtilService) GenerateAccessToken(
 	userID string,
 	duration time.Duration,
 ) (string, error) {
+	token, _, err := u.GenerateAccessTokenWithExpiry(userID, duration)
+	return token, err
+}
+
+// GenerateAccessTokenWithExpiry creates an access JWT and returns its exact
+// expiry timestamp.
+func (u *UtilService) GenerateAccessTokenWithExpiry(
+	userID string,
+	duration time.Duration,
+) (string, time.Time, error) {
 	secret := u.cfg.JWTSecret
 
 	if secret == "" {
-		return "", ErrEmptySecret
+		return "", time.Time{}, ErrEmptySecret
 	}
 
-	now := time.Now()
+	now := time.Now().UTC().Truncate(time.Second)
+	expiresAt := now.Add(duration)
 
 	claims := AccessClaims{
 		UserID:    userID,
-		TokenType: "access",
+		TokenType: TokenTypeAccess,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    "top1",
 			Subject:   userID,
 			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(duration)),
+			ExpiresAt: jwt.NewNumericDate(expiresAt),
 		},
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-
-	return token.SignedString([]byte(secret))
+	signed, err := token.SignedString([]byte(secret))
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	return signed, expiresAt, nil
 }
 
 // ValidateAccessToken parses and validates an access JWT.
@@ -105,39 +122,62 @@ func (u *UtilService) ValidateAccessToken(
 		return nil, ErrInvalidToken
 	}
 
+	if claims.TokenType != TokenTypeAccess {
+		return nil, ErrInvalidToken
+	}
+
+	if claims.UserID == "" || claims.Subject != claims.UserID {
+		return nil, ErrInvalidToken
+	}
+
 	return claims, nil
 }
 
-// GenerateRefreshToken creates a cryptographically random opaque token.
+// GenerateRefreshToken creates a signed refresh token.
 func (u *UtilService) GenerateRefreshToken(
 	userID string,
 	duration time.Duration,
 	rememberMe bool,
 ) (string, error) {
+	token, _, err := u.GenerateRefreshTokenWithExpiry(userID, duration, rememberMe)
+	return token, err
+}
+
+// GenerateRefreshTokenWithExpiry creates a signed refresh token and returns
+// its exact expiry timestamp.
+func (u *UtilService) GenerateRefreshTokenWithExpiry(
+	userID string,
+	duration time.Duration,
+	rememberMe bool,
+) (string, time.Time, error) {
 	secret := u.cfg.JWTSecret
 
 	if secret == "" {
-		return "", ErrEmptySecret
+		return "", time.Time{}, ErrEmptySecret
 	}
 
-	now := time.Now()
+	now := time.Now().UTC().Truncate(time.Second)
+	expiresAt := now.Add(duration)
 
 	claims := AccessClaims{
 		UserID:     userID,
-		TokenType:  "refresh",
+		TokenType:  TokenTypeRefresh,
 		RememberMe: rememberMe,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    "top1",
 			Subject:   userID,
 			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(duration)),
+			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			ID:        uuid.NewString(),
 		},
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-
-	return token.SignedString([]byte(secret))
+	signed, err := token.SignedString([]byte(secret))
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	return signed, expiresAt, nil
 }
 
 func (u *UtilService) ValidateRefreshToken(
@@ -170,7 +210,11 @@ func (u *UtilService) ValidateRefreshToken(
 	}
 
 	// Check token type AFTER parsing.
-	if claims.TokenType != "refresh" {
+	if claims.TokenType != TokenTypeRefresh {
+		return nil, ErrInvalidToken
+	}
+
+	if claims.UserID == "" || claims.Subject != claims.UserID {
 		return nil, ErrInvalidToken
 	}
 
@@ -227,11 +271,11 @@ func (u *UtilService) VerifyToken(token, storedHash string) bool {
 
 // HashOTP hashes an OTP using a server-side secret.
 func (u *UtilService) HashOTP(otp string) (string, error) {
-	if u.cfg.JWTSecret == "" {
+	if u.cfg.OTPSecret == "" {
 		return "", errors.New("OTP secret cannot be empty")
 	}
 
-	mac := hmac.New(sha256.New, []byte(u.cfg.JWTSecret))
+	mac := hmac.New(sha256.New, []byte(u.cfg.OTPSecret))
 	mac.Write([]byte(otp))
 
 	return hex.EncodeToString(mac.Sum(nil)), nil

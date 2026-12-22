@@ -1,0 +1,186 @@
+name: top1
+
+# Shared by the API and the worker.
+x-backend-env: &backend-env
+  APP_ENV: development
+  DATABASE_URL: postgres://top1:top1@postgres:5432/top1?sslmode=disable
+  REDIS_URL: redis://redis:6379/0
+  PORT: "8000"
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  SMTP_USERNAME: ""
+  SMTP_PASSWORD: ""
+  SMTP_TLS: "false"
+  MAIL_FROM: "Top1 <noreply@top1.local>"
+  APP_URL: "${APP_URL:-http://localhost:3000}"
+  CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:3000}"
+  TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
+  ENABLE_SWAGGER: "true"
+  MAX_BODY_BYTES: "2097152"
+  # Didit identity verification (tier 2). Interpolated from the local .env.
+  DIDIT_API_KEY: "${DIDIT_API_KEY:-}"
+  DIDIT_WEBHOOK_SECRET: "${DIDIT_WEBHOOK_SECRET:-}"
+  DIDIT_WORKFLOW_ID: "${DIDIT_WORKFLOW_ID:-bafaaaf9-a41a-4fdf-9756-560fe10f7e2f}"
+  DIDIT_BASE_URL: "${DIDIT_BASE_URL:-https://verification.didit.me}"
+  # SocialLens creator review metrics and admin routes. Interpolated from .env.
+  SOCIALENS_API_KEY: "${SOCIALENS_API_KEY:-}"
+  SOCIALENS_BASE_URL: "${SOCIALENS_BASE_URL:-https://api.sociallens.dev}"
+  SOCIALENS_DNS_SERVER: "${SOCIALENS_DNS_SERVER:-}"
+  ADMIN_USER_IDS: "${ADMIN_USER_IDS:-}"
+  CREATOR_AUTO_APPROVE_MIN_SCORE: "${CREATOR_AUTO_APPROVE_MIN_SCORE:-50}"
+  CREATOR_REVIEW_AUTO_DECIDE_MINUTES: "${CREATOR_REVIEW_AUTO_DECIDE_MINUTES:-360}"
+  # Flutterwave payments. Missing keys leave the ledger usable and provider
+  # operations disabled. Interpolated from local .env.
+  FLUTTERWAVE_PUBLIC_KEY: "${FLUTTERWAVE_PUBLIC_KEY:-}"
+  FLUTTERWAVE_SECRET_KEY: "${FLUTTERWAVE_SECRET_KEY:-}"
+  FLUTTERWAVE_ENCRYPTION_KEY: "${FLUTTERWAVE_ENCRYPTION_KEY:-}"
+  FLUTTERWAVE_BASE_URL: "${FLUTTERWAVE_BASE_URL:-https://api.flutterwave.com/v3}"
+  FLUTTERWAVE_WEBHOOK_HASH: "${FLUTTERWAVE_WEBHOOK_HASH:-}"
+  FLUTTERWAVE_MERCHANT_ID: "${FLUTTERWAVE_MERCHANT_ID:-}"
+  PAYMENTS_ENCRYPTION_KEY: "${PAYMENTS_ENCRYPTION_KEY:-}"
+  PAYOUTS_ENABLED: "${PAYOUTS_ENABLED:-false}"
+  PAYOUT_CORRIDORS: "${PAYOUT_CORRIDORS:-}"
+  PAYOUT_REFERENCE_SUFFIX: "${PAYOUT_REFERENCE_SUFFIX:-}"
+  PAYOUT_STABLECOIN_ENABLED: "${PAYOUT_STABLECOIN_ENABLED:-false}"
+  STABLECOIN_FUNDING_ENABLED: "${STABLECOIN_FUNDING_ENABLED:-false}"
+  ACCESS_TOKEN_TTL_MINUTES: "${ACCESS_TOKEN_TTL_MINUTES:-60}"
+  REFRESH_TOKEN_TTL_HOURS: "${REFRESH_TOKEN_TTL_HOURS:-24}"
+  REMEMBER_ME_TTL_DAYS: "${REMEMBER_ME_TTL_DAYS:-30}"
+  FLUTTERWAVE_REDIRECT_URL: "${FLUTTERWAVE_REDIRECT_URL:-}"
+  # Dev only. Override both with random 32-byte secrets for anything real.
+  JWT_SECRET: "${JWT_SECRET:-dev-only-jwt-secret-change-me-please-32bytes}"
+  OTP_SECRET: "${OTP_SECRET:-dev-only-otp-secret-change-me-please-32bytes}"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: top1
+      POSTGRES_PASSWORD: top1
+      POSTGRES_DB: top1
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U top1 -d top1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web UI
+
+  adminer:
+    image: adminer:4
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  migrate:
+    image: migrate/migrate:v4.18.1
+    restart: "no"
+    command:
+      - "-path=/migrations"
+      - "-database"
+      - "postgres://top1:top1@postgres:5432/top1?sslmode=disable"
+      - "up"
+    volumes:
+      - ./migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: top1-backend-dev
+    build:
+      context: .
+      target: dev
+    restart: unless-stopped
+    init: true
+    command: ["air", "-c", ".air.api.toml"]
+    working_dir: /app
+    environment: *backend-env
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - api-tmp:/app/tmp
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/readyz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+  worker:
+    image: top1-backend-dev
+    build:
+      context: .
+      target: dev
+    restart: unless-stopped
+    init: true
+    command: ["air", "-c", ".air.worker.toml"]
+    working_dir: /app
+    environment: *backend-env
+    volumes:
+      - .:/app
+      - worker-tmp:/app/tmp
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    stop_grace_period: 30s
+
+volumes:
+  postgres-data:
+  redis-data:
+  api-tmp:
+  worker-tmp:
+  go-mod-cache:
+  go-build-cache:

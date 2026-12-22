@@ -7,6 +7,7 @@ import (
 )
 
 func NewEmailTask(
+	emailType,
 	verificationID,
 	to, subject, body string,
 	isHTML bool,
@@ -16,6 +17,7 @@ func NewEmailTask(
 		Subject:        subject,
 		Body:           body,
 		IsHTML:         isHTML,
+		EmailType:      emailType,
 		VerificationID: verificationID,
 	})
 	if err != nil {

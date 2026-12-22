@@ -20,17 +20,17 @@ func NewAuthHandler(authService *services.AuthService) *AuthHandler {
 }
 
 type RegisterRequest struct {
-	FirstName   string  `json:"first_name" binding:"required,min=2,max=50"`
-	LastName    string  `json:"last_name" binding:"required,min=2,max=50"`
-	Email       string  `json:"email" binding:"required,email,max=254"`
-	PhoneNumber *string `json:"phone_number" binding:"omitempty,min=5,max=30"`
-	Password    string  `json:"password" binding:"required,min=8,max=72"`
+	FirstName   string `json:"first_name" binding:"required,min=2,max=50"`
+	LastName    string `json:"last_name" binding:"required,min=2,max=50"`
+	Email       string `json:"email" binding:"required,email,max=254"`
+	Nationality string `json:"nationality" binding:"required,len=2" example:"NG"`
+	Password    string `json:"password" binding:"required,min=12,max=72"`
 }
 
 // CreateUserHandler godoc
 //
 // @Summary      Register a new user
-// @Description  Create a new user account with name, email, optional phone number, and password
+// @Description  Create a new user account with name, email, required ISO2 nationality, and password. Phone number is no longer collected at registration. The user's single base-currency wallet is created from nationality.
 // @Tags         Authentication
 // @Accept       json
 // @Produce      json
@@ -53,7 +53,7 @@ func (h *AuthHandler) Register(ctx *gin.Context) {
 		FirstName:   req.FirstName,
 		LastName:    req.LastName,
 		Email:       req.Email,
-		PhoneNumber: req.PhoneNumber,
+		Nationality: req.Nationality,
 	}
 
 	createdUser, err := h.authService.Register(
@@ -65,6 +65,12 @@ func (h *AuthHandler) Register(ctx *gin.Context) {
 		if errors.Is(err, services.ErrEmailAlreadyExists) {
 			ctx.JSON(http.StatusConflict, gin.H{
 				"error": "An account with this email already exists",
+			})
+			return
+		}
+		if errors.Is(err, services.ErrInvalidNationality) {
+			ctx.JSON(http.StatusBadRequest, gin.H{
+				"error": "nationality must be a two-letter ISO country code",
 			})
 			return
 		}
@@ -114,14 +120,16 @@ func (h *AuthHandler) ResendVerification(ctx *gin.Context) {
 	)
 	if err != nil {
 		switch {
-		case errors.Is(err, services.ErrUserNotFound):
-			ctx.JSON(http.StatusNotFound, gin.H{
-				"error": "User not found",
+		case errors.Is(err, services.ErrUserNotFound),
+			errors.Is(err, services.ErrAlreadyVerified),
+			errors.Is(err, services.ErrVerificationNotAllowed):
+			// Do not reveal whether the account exists or is already verified.
+			ctx.JSON(http.StatusOK, gin.H{
+				"message": "If the account needs verification, an email has been queued",
 			})
 
-		case errors.Is(err, services.ErrAlreadyVerified),
-			errors.Is(err, services.ErrVerificationNotAllowed):
-			ctx.JSON(http.StatusConflict, gin.H{
+		case errors.Is(err, services.ErrResendCooldown):
+			ctx.JSON(http.StatusTooManyRequests, gin.H{
 				"error": err.Error(),
 			})
 
@@ -136,7 +144,7 @@ func (h *AuthHandler) ResendVerification(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{
-		"message": "Verification email queued successfully",
+		"message": "If the account needs verification, an email has been queued",
 	})
 }
 
@@ -173,11 +181,22 @@ func (h *AuthHandler) VerifyOTPCode(ctx *gin.Context) {
 		req.Code,
 	)
 	if err != nil {
-		slog.Error("Failed to verify OTP", "error", err)
+		switch {
+		case errors.Is(err, services.ErrTooManyAttempts):
+			ctx.JSON(http.StatusTooManyRequests, gin.H{
+				"error": err.Error(),
+			})
+		case errors.Is(err, services.ErrAlreadyVerified):
+			ctx.JSON(http.StatusBadRequest, gin.H{
+				"error": "Email is already verified",
+			})
+		default:
+			slog.Error("Failed to verify OTP", "error", err)
 
-		ctx.JSON(http.StatusBadRequest, gin.H{
-			"error": "Invalid or expired verification code",
-		})
+			ctx.JSON(http.StatusBadRequest, gin.H{
+				"error": "Invalid or expired verification code",
+			})
+		}
 		return
 	}
 
@@ -217,11 +236,22 @@ func (h *AuthHandler) VerifyTokenCode(ctx *gin.Context) {
 		req.Token,
 	)
 	if err != nil {
-		slog.Error("Failed to verify Token", "error", err)
+		switch {
+		case errors.Is(err, services.ErrTooManyAttempts):
+			ctx.JSON(http.StatusTooManyRequests, gin.H{
+				"error": err.Error(),
+			})
+		case errors.Is(err, services.ErrAlreadyVerified):
+			ctx.JSON(http.StatusBadRequest, gin.H{
+				"error": "Email is already verified",
+			})
+		default:
+			slog.Error("Failed to verify Token", "error", err)
 
-		ctx.JSON(http.StatusBadRequest, gin.H{
-			"error": "Invalid or expired verification token",
-		})
+			ctx.JSON(http.StatusBadRequest, gin.H{
+				"error": "Invalid or expired verification token",
+			})
+		}
 		return
 	}
 
@@ -278,6 +308,12 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 
 		case errors.Is(err, services.ErrAccountDisabled):
 			ctx.JSON(http.StatusForbidden, gin.H{
+				"error": err.Error(),
+			})
+
+		case errors.Is(err, services.ErrAccountLocked):
+			ctx.Header("Retry-After", "900")
+			ctx.JSON(http.StatusTooManyRequests, gin.H{
 				"error": err.Error(),
 			})
 
@@ -392,4 +428,96 @@ func (h *AuthHandler) Logout(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{
 		"message": "Logged out successfully",
 	})
+}
+
+type ForgotPasswordRequest struct {
+	Email string `json:"email" binding:"required,email,max=254"`
+}
+
+// ForgotPassword godoc
+//
+// @Summary      Request a password reset
+// @Description  Sends a single-use password reset link if the account exists. Always returns 200 to avoid account enumeration.
+// @Tags         Authentication
+// @Accept       json
+// @Produce      json
+// @Param        request body ForgotPasswordRequest true "Account email"
+// @Success      200 {object} map[string]string "Request accepted"
+// @Failure      400 {object} map[string]string "Invalid request"
+// @Failure      500 {object} map[string]string "Internal server error"
+// @Router       /forgot-password [post]
+func (h *AuthHandler) ForgotPassword(ctx *gin.Context) {
+	var req ForgotPasswordRequest
+
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid email address",
+		})
+		return
+	}
+
+	if err := h.authService.ForgotPassword(
+		ctx.Request.Context(),
+		req.Email,
+	); err != nil {
+		slog.Error("Failed to process password reset request", "error", err)
+		ctx.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Something went wrong",
+		})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{
+		"message": "If the account exists, a reset email has been queued",
+	})
+}
+
+type ResetPasswordRequest struct {
+	Token    string `json:"token" binding:"required"`
+	Password string `json:"password" binding:"required,min=12,max=72"`
+}
+
+// ResetPassword godoc
+//
+// @Summary      Reset password
+// @Description  Consume a single-use reset token, update the password and revoke all active refresh tokens.
+// @Tags         Authentication
+// @Accept       json
+// @Produce      json
+// @Param        request body ResetPasswordRequest true "Reset token and new password"
+// @Success      200 {object} models.LoggedInResponse "Password reset and new tokens issued"
+// @Failure      400 {object} map[string]string "Invalid or expired token"
+// @Failure      500 {object} map[string]string "Internal server error"
+// @Router       /reset-password [post]
+func (h *AuthHandler) ResetPassword(ctx *gin.Context) {
+	var req ResetPasswordRequest
+
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid password reset details",
+		})
+		return
+	}
+
+	response, err := h.authService.ResetPassword(
+		ctx.Request.Context(),
+		req.Token,
+		req.Password,
+	)
+	if err != nil {
+		if errors.Is(err, services.ErrInvalidResetToken) {
+			ctx.JSON(http.StatusBadRequest, gin.H{
+				"error": err.Error(),
+			})
+			return
+		}
+
+		slog.Error("Failed to reset password", "error", err)
+		ctx.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Something went wrong",
+		})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, response)
 }

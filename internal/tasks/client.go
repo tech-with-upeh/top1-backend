@@ -25,10 +25,11 @@ func NewClient(redisURL string) (*Client, error) {
 func (c *Client) SendEmail(
 	ctx context.Context,
 	taskId string,
+	emailType string,
 	to, subject, body string,
 	isHTML bool,
 ) (*asynq.TaskInfo, error) {
-	task, err := NewEmailTask(taskId, to, subject, body, isHTML)
+	task, err := NewEmailTask(emailType, taskId, to, subject, body, isHTML)
 	if err != nil {
 		return nil, err
 	}

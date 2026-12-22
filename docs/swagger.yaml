@@ -1,5 +1,13 @@
 basePath: /
 definitions:
+  auth.ForgotPasswordRequest:
+    properties:
+      email:
+        maxLength: 254
+        type: string
+    required:
+    - email
+    type: object
   auth.LoginRequest:
     properties:
       email:
@@ -42,18 +50,18 @@ definitions:
         maxLength: 50
         minLength: 2
         type: string
+      nationality:
+        example: NG
+        type: string
       password:
         maxLength: 72
-        minLength: 8
-        type: string
-      phone_number:
-        maxLength: 30
-        minLength: 5
+        minLength: 12
         type: string
     required:
     - email
     - first_name
     - last_name
+    - nationality
     - password
     type: object
   auth.ResendVerificationRequest:
@@ -63,6 +71,18 @@ definitions:
         type: string
     required:
     - email
+    type: object
+  auth.ResetPasswordRequest:
+    properties:
+      password:
+        maxLength: 72
+        minLength: 12
+        type: string
+      token:
+        type: string
+    required:
+    - password
+    - token
     type: object
   auth.VerifyOtpRequest:
     properties:
@@ -88,12 +108,1425 @@ definitions:
     - email
     - token
     type: object
+  handlers.AwardCampaignRequest:
+    properties:
+      amount_minor:
+        example: 100000
+        type: integer
+      creator_user_id:
+        example: 00000000-0000-0000-0000-000000000000
+        type: string
+    type: object
+  handlers.BusinessListResponse:
+    properties:
+      businesses:
+        items:
+          $ref: '#/definitions/models.BusinessProfile'
+        type: array
+    type: object
+  handlers.BusinessOnboardingRequest:
+    properties:
+      business_type:
+        maxLength: 20
+        minLength: 1
+        type: string
+      city:
+        maxLength: 80
+        type: string
+      company_size:
+        maxLength: 20
+        minLength: 1
+        type: string
+      contact_role:
+        maxLength: 80
+        type: string
+      country:
+        type: string
+      description:
+        maxLength: 500
+        type: string
+      display_name:
+        maxLength: 60
+        minLength: 1
+        type: string
+      goals:
+        items:
+          type: string
+        maxItems: 6
+        minItems: 1
+        type: array
+      industry:
+        maxLength: 40
+        minLength: 1
+        type: string
+      preferred_content_formats:
+        items:
+          type: string
+        maxItems: 10
+        type: array
+      preferred_niches:
+        items:
+          type: string
+        maxItems: 10
+        type: array
+      preferred_platforms:
+        items:
+          type: string
+        maxItems: 10
+        type: array
+      target_audience:
+        $ref: '#/definitions/handlers.BusinessTargetAudienceRequest'
+      timezone:
+        maxLength: 64
+        minLength: 1
+        type: string
+      website:
+        maxLength: 200
+        type: string
+    required:
+    - company_size
+    - country
+    - display_name
+    - goals
+    - industry
+    - target_audience
+    - timezone
+    type: object
+  handlers.BusinessTargetAudienceRequest:
+    properties:
+      age_ranges:
+        items:
+          type: string
+        maxItems: 6
+        minItems: 1
+        type: array
+      languages:
+        items:
+          type: string
+        maxItems: 10
+        type: array
+      other_countries:
+        items:
+          type: string
+        maxItems: 20
+        type: array
+      primary_country:
+        type: string
+    required:
+    - age_ranges
+    - primary_country
+    type: object
+  handlers.BusinessVerificationStartRequest:
+    properties:
+      consent:
+        description: |-
+          Consent must be true: the initiator confirms they are authorized to
+          verify the business, and the timestamp is stored server-side.
+        type: boolean
+    type: object
+  handlers.CreateCampaignRequest:
+    properties:
+      budget_minor:
+        example: 500000
+        type: integer
+      currency:
+        example: NGN
+        type: string
+      description:
+        example: Creator campaign for summer launch
+        type: string
+      title:
+        example: Summer launch
+        type: string
+    type: object
+  handlers.CreateCryptoDepositRequest:
+    properties:
+      amount_minor:
+        example: 5000000
+        type: integer
+      coin:
+        example: USDT
+        type: string
+      network:
+        example: POLYGON
+        type: string
+      tx_hash:
+        example: 0x...
+        type: string
+    required:
+    - tx_hash
+    type: object
+  handlers.CreatePaymentIntentRequest:
+    properties:
+      amount_minor:
+        example: 10000
+        type: integer
+      currency:
+        example: NGN
+        type: string
+    type: object
+  handlers.CreatePayoutRequest:
+    properties:
+      account_bank:
+        example: "044"
+        type: string
+      account_name:
+        example: Ada Lovelace
+        type: string
+      account_number:
+        example: "0123456789"
+        type: string
+      amount_minor:
+        example: 50000
+        type: integer
+      corridor:
+        example: GHS_BANK
+        type: string
+      currency:
+        example: NGN
+        type: string
+      destination_amount_minor:
+        example: 5000000
+        type: integer
+      destination_currency:
+        example: USDT
+        type: string
+      destination_type:
+        example: crypto
+        type: string
+      meta:
+        additionalProperties:
+          type: string
+        type: object
+    type: object
+  handlers.CreatorAudienceRequest:
+    properties:
+      age_ranges:
+        items:
+          type: string
+        maxItems: 6
+        minItems: 1
+        type: array
+      other_countries:
+        items:
+          type: string
+        maxItems: 20
+        type: array
+      primary_country:
+        type: string
+    required:
+    - age_ranges
+    - primary_country
+    type: object
+  handlers.CreatorOnboardingRequest:
+    properties:
+      audience:
+        $ref: '#/definitions/handlers.CreatorAudienceRequest'
+      content_formats:
+        items:
+          type: string
+        maxItems: 10
+        minItems: 1
+        type: array
+      content_languages:
+        items:
+          type: string
+        maxItems: 10
+        type: array
+      country:
+        type: string
+      display_name:
+        maxLength: 60
+        minLength: 1
+        type: string
+      niches:
+        items:
+          type: string
+        maxItems: 10
+        minItems: 1
+        type: array
+      social_accounts:
+        items:
+          $ref: '#/definitions/handlers.CreatorSocialAccountRequest'
+        maxItems: 10
+        minItems: 1
+        type: array
+      timezone:
+        maxLength: 64
+        minLength: 1
+        type: string
+    required:
+    - content_formats
+    - country
+    - display_name
+    - niches
+    - social_accounts
+    - timezone
+    type: object
+  handlers.CreatorReviewDecisionRequest:
+    properties:
+      reason:
+        maxLength: 500
+        type: string
+    type: object
+  handlers.CreatorSocialAccountRequest:
+    properties:
+      best_posts:
+        items:
+          type: string
+        maxItems: 10
+        minItems: 3
+        type: array
+      content_formats:
+        items:
+          type: string
+        maxItems: 10
+        type: array
+      handle:
+        maxLength: 100
+        minLength: 1
+        type: string
+      niches:
+        items:
+          type: string
+        maxItems: 10
+        type: array
+      platform:
+        maxLength: 30
+        minLength: 1
+        type: string
+      profile_url:
+        type: string
+    required:
+    - best_posts
+    - handle
+    - platform
+    - profile_url
+    type: object
+  handlers.ProvisionVirtualAccountRequest:
+    properties:
+      bvn:
+        example: "12345678901"
+        type: string
+      nin:
+        example: "12345678901"
+        type: string
+    type: object
+  handlers.QuotePayoutRequest:
+    properties:
+      currency:
+        example: NGN
+        type: string
+      destination_amount_minor:
+        example: 5000000
+        type: integer
+      destination_currency:
+        example: USDT
+        type: string
+      destination_type:
+        example: crypto
+        type: string
+    type: object
+  handlers.RepresentativeVerificationStartRequest:
+    properties:
+      consent:
+        description: |-
+          Consent must be true: the client is expected to show the disclosure
+          before opening the hosted flow, and the timestamp is stored server-side.
+        type: boolean
+    type: object
+  models.BusinessNextStep:
+    properties:
+      action:
+        type: string
+      allowed:
+        type: boolean
+      reason:
+        type: string
+      tier:
+        type: integer
+    type: object
+  models.BusinessPreferences:
+    properties:
+      content_formats:
+        items:
+          type: string
+        type: array
+      niches:
+        items:
+          type: string
+        type: array
+      platforms:
+        items:
+          type: string
+        type: array
+    type: object
+  models.BusinessProfile:
+    properties:
+      bio:
+        type: string
+      business_legal_name:
+        type: string
+      business_registration_number:
+        type: string
+      business_registry_country:
+        type: string
+      business_registry_status:
+        type: string
+      business_type:
+        type: string
+      business_verified_at:
+        type: string
+      business_verified_by:
+        type: string
+      business_verified_role:
+        type: string
+      city:
+        type: string
+      company_size:
+        type: string
+      contact_role:
+        type: string
+      country:
+        type: string
+      created_at:
+        type: string
+      display_name:
+        type: string
+      goals:
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      industry:
+        type: string
+      member_role:
+        type: string
+      onboarding_completed_at:
+        type: string
+      preferences:
+        $ref: '#/definitions/models.BusinessPreferences'
+      profile_type:
+        type: string
+      representative_kyc_expires_at:
+        type: string
+      representative_role:
+        type: string
+      representative_verified_at:
+        type: string
+      representative_verified_by:
+        type: string
+      status:
+        type: string
+      target_audience:
+        $ref: '#/definitions/models.BusinessTargetAudience'
+      tier_updated_at:
+        type: string
+      timezone:
+        type: string
+      updated_at:
+        type: string
+      verification_tier:
+        type: integer
+      website:
+        type: string
+    type: object
+  models.BusinessProfileSummary:
+    properties:
+      business_legal_name:
+        type: string
+      business_registration_number:
+        type: string
+      business_registry_country:
+        type: string
+      business_registry_status:
+        type: string
+      business_verification:
+        $ref: '#/definitions/models.BusinessVerification'
+      business_verified_at:
+        type: string
+      business_verified_by:
+        type: string
+      business_verified_role:
+        type: string
+      member_role:
+        type: string
+      next_step:
+        $ref: '#/definitions/models.BusinessNextStep'
+      representative_kyc_expires_at:
+        type: string
+      representative_role:
+        type: string
+      representative_verification:
+        $ref: '#/definitions/models.RepresentativeVerification'
+      representative_verified_at:
+        type: string
+      representative_verified_by:
+        type: string
+      tier_updated_at:
+        type: string
+      verification_tier:
+        type: integer
+    type: object
+  models.BusinessTargetAudience:
+    properties:
+      age_ranges:
+        items:
+          type: string
+        type: array
+      languages:
+        items:
+          type: string
+        type: array
+      other_countries:
+        items:
+          type: string
+        type: array
+      primary_country:
+        type: string
+    type: object
+  models.BusinessVerification:
+    properties:
+      consent_given_at:
+        type: string
+      created_at:
+        type: string
+      decided_at:
+        type: string
+      failure_reason:
+        type: string
+      id:
+        type: string
+      profile_id:
+        type: string
+      provider:
+        type: string
+      status:
+        type: string
+      submitted_at:
+        type: string
+      summary:
+        $ref: '#/definitions/models.BusinessVerificationSummary'
+      updated_at:
+        type: string
+    type: object
+  models.BusinessVerificationStart:
+    properties:
+      expires_at:
+        type: string
+      reused:
+        type: boolean
+      session_id:
+        type: string
+      status:
+        type: string
+      url:
+        type: string
+      verification:
+        $ref: '#/definitions/models.BusinessVerification'
+    type: object
+  models.BusinessVerificationSummary:
+    properties:
+      company_type:
+        type: string
+      country_code:
+        type: string
+      incorporation_date:
+        type: string
+      is_from_registry:
+        type: boolean
+      legal_name:
+        type: string
+      registered_address:
+        type: string
+      registration_number:
+        type: string
+      registry_status:
+        type: string
+      verification_status:
+        type: string
+    type: object
+  models.Campaign:
+    properties:
+      allocated_minor:
+        type: integer
+      budget_minor:
+        type: integer
+      created_at:
+        type: string
+      currency:
+        type: string
+      description:
+        type: string
+      funded_minor:
+        type: integer
+      id:
+        type: string
+      owner_user_id:
+        type: string
+      refunded_minor:
+        type: integer
+      status:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.CampaignAward:
+    properties:
+      amount_minor:
+        type: integer
+      campaign_id:
+        type: string
+      created_at:
+        type: string
+      creator_user_id:
+        type: string
+      currency:
+        type: string
+      failure_reason:
+        type: string
+      id:
+        type: string
+      ledger_transaction_id:
+        type: string
+      released_at:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.CampaignAwardListResponse:
+    properties:
+      awards:
+        items:
+          $ref: '#/definitions/models.CampaignAward'
+        type: array
+      limit:
+        type: integer
+      offset:
+        type: integer
+    type: object
+  models.CampaignListResponse:
+    properties:
+      campaigns:
+        items:
+          $ref: '#/definitions/models.Campaign'
+        type: array
+      limit:
+        type: integer
+      offset:
+        type: integer
+    type: object
+  models.CreatorAccountProfileSnapshot:
+    properties:
+      fetched_at:
+        type: string
+      followers:
+        type: integer
+      followers_exact:
+        type: boolean
+      platform:
+        type: string
+      platform_account_id:
+        type: string
+      private:
+        type: boolean
+      username:
+        type: string
+      verified:
+        type: boolean
+      videos:
+        type: integer
+    type: object
+  models.CreatorAccountSignal:
+    properties:
+      average_views:
+        type: integer
+      engagement_rate:
+        type: number
+      error:
+        type: string
+      fetched_at:
+        type: string
+      handle:
+        type: string
+      measured_posts:
+        type: integer
+      platform:
+        type: string
+      posts:
+        items:
+          $ref: '#/definitions/models.CreatorPostSnapshot'
+        type: array
+      profile:
+        $ref: '#/definitions/models.CreatorAccountProfileSnapshot'
+      social_account_id:
+        type: string
+      status:
+        type: string
+    type: object
+  models.CreatorAudience:
+    properties:
+      age_ranges:
+        items:
+          type: string
+        type: array
+      other_countries:
+        items:
+          type: string
+        type: array
+      primary_country:
+        type: string
+    type: object
+  models.CreatorAvailability:
+    properties:
+      max_active_campaigns:
+        type: integer
+      next_available:
+        type: string
+      status:
+        type: string
+      turnaround_days:
+        type: integer
+      willing_to_travel:
+        type: boolean
+    type: object
+  models.CreatorPostSnapshot:
+    properties:
+      comments:
+        type: integer
+      id:
+        type: string
+      likes:
+        type: integer
+      likes_hidden:
+        type: boolean
+      published_at:
+        type: string
+      shares:
+        type: integer
+      url:
+        type: string
+      views:
+        type: integer
+    type: object
+  models.CreatorPreferences:
+    properties:
+      affiliate_campaigns:
+        type: boolean
+      brand_ambassadorships:
+        type: boolean
+      event_appearances:
+        type: boolean
+      product_reviews:
+        type: boolean
+      sponsored_posts:
+        type: boolean
+    type: object
+  models.CreatorProfile:
+    properties:
+      audience:
+        $ref: '#/definitions/models.CreatorAudience'
+      availability:
+        $ref: '#/definitions/models.CreatorAvailability'
+      bio:
+        type: string
+      city:
+        type: string
+      content_formats:
+        items:
+          type: string
+        type: array
+      content_languages:
+        items:
+          type: string
+        type: array
+      country:
+        type: string
+      created_at:
+        type: string
+      display_name:
+        type: string
+      id:
+        type: string
+      niches:
+        items:
+          type: string
+        type: array
+      onboarding_completed_at:
+        type: string
+      preferences:
+        $ref: '#/definitions/models.CreatorPreferences'
+      profile_type:
+        type: string
+      review:
+        $ref: '#/definitions/models.CreatorReviewState'
+      social_accounts:
+        items:
+          $ref: '#/definitions/models.CreatorSocialAccount'
+        type: array
+      status:
+        type: string
+      timezone:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.CreatorReviewDetailView:
+    properties:
+      profile:
+        $ref: '#/definitions/models.CreatorReviewProfile'
+      review:
+        $ref: '#/definitions/models.CreatorReviewView'
+      social_accounts:
+        items:
+          $ref: '#/definitions/models.CreatorSocialAccount'
+        type: array
+    type: object
+  models.CreatorReviewList:
+    properties:
+      limit:
+        type: integer
+      offset:
+        type: integer
+      reviews:
+        items:
+          $ref: '#/definitions/models.CreatorReviewListItem'
+        type: array
+    type: object
+  models.CreatorReviewListItem:
+    properties:
+      auto_decide_at:
+        type: string
+      created_at:
+        type: string
+      decided_at:
+        type: string
+      decided_by:
+        type: string
+      decision_reason:
+        type: string
+      decision_source:
+        type: string
+      fetched_at:
+        type: string
+      id:
+        type: string
+      last_error:
+        type: string
+      profile_country:
+        type: string
+      profile_display_name:
+        type: string
+      profile_id:
+        type: string
+      profile_status:
+        type: string
+      score:
+        type: integer
+      status:
+        type: string
+      tier:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.CreatorReviewProfile:
+    properties:
+      country:
+        type: string
+      created_at:
+        type: string
+      display_name:
+        type: string
+      id:
+        type: string
+      onboarding_completed_at:
+        type: string
+      status:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.CreatorReviewSignalsView:
+    properties:
+      accounts:
+        items:
+          $ref: '#/definitions/models.CreatorAccountSignal'
+        type: array
+      score_breakdown:
+        $ref: '#/definitions/models.CreatorScoreBreakdown'
+    type: object
+  models.CreatorReviewState:
+    properties:
+      auto_decide_at:
+        type: string
+      decided_at:
+        type: string
+      status:
+        type: string
+      tier:
+        type: string
+    type: object
+  models.CreatorReviewView:
+    properties:
+      auto_decide_at:
+        type: string
+      created_at:
+        type: string
+      decided_at:
+        type: string
+      decided_by:
+        type: string
+      decision_reason:
+        type: string
+      decision_source:
+        type: string
+      fetched_at:
+        type: string
+      id:
+        type: string
+      last_error:
+        type: string
+      profile_id:
+        type: string
+      score:
+        type: integer
+      signals:
+        $ref: '#/definitions/models.CreatorReviewSignalsView'
+      status:
+        type: string
+      tier:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.CreatorScoreBreakdown:
+    properties:
+      average_views:
+        type: integer
+      engagement_rate:
+        type: number
+      engagement_score:
+        type: number
+      followers_score:
+        type: number
+      partial:
+        type: boolean
+      total:
+        type: integer
+      total_followers:
+        type: integer
+      views_score:
+        type: number
+    type: object
+  models.CreatorSocialAccount:
+    properties:
+      average_views:
+        type: integer
+      best_posts:
+        items:
+          type: string
+        type: array
+      content_formats:
+        items:
+          type: string
+        type: array
+      created_at:
+        type: string
+      engagement_rate:
+        type: number
+      followers:
+        type: integer
+      handle:
+        type: string
+      id:
+        type: string
+      metrics_source:
+        type: string
+      metrics_updated_at:
+        type: string
+      niches:
+        items:
+          type: string
+        type: array
+      platform:
+        type: string
+      profile_url:
+        type: string
+      updated_at:
+        type: string
+      verification_method:
+        type: string
+      verified_at:
+        type: string
+    type: object
+  models.CryptoDeposit:
+    properties:
+      address:
+        type: string
+      amount_minor:
+        type: integer
+      coin:
+        type: string
+      conversion:
+        $ref: '#/definitions/models.WalletConversion'
+      conversion_id:
+        type: string
+      created_at:
+        type: string
+      failure_reason:
+        type: string
+      id:
+        type: string
+      ledger_transaction_id:
+        type: string
+      network:
+        type: string
+      provider:
+        type: string
+      status:
+        type: string
+      tx_hash:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.CryptoDepositListResponse:
+    properties:
+      deposits:
+        items:
+          $ref: '#/definitions/models.CryptoDeposit'
+        type: array
+      limit:
+        type: integer
+      offset:
+        type: integer
+    type: object
+  models.FinanceSummary:
+    properties:
+      ledger_balances:
+        items:
+          $ref: '#/definitions/models.LedgerAccountBalanceSummary'
+        type: array
+      payment_intents_by_status:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      payouts_by_status:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      webhook_events_by_status:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+    type: object
+  models.FlutterwaveVirtualAccount:
+    properties:
+      account_number:
+        type: string
+      bank_name:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      id:
+        type: string
+      order_ref:
+        type: string
+      provider:
+        type: string
+      provider_reference:
+        type: string
+      provisioned_at:
+        type: string
+      status:
+        type: string
+      tx_ref:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.FlutterwaveVirtualAccountDeposit:
+    properties:
+      amount_minor:
+        type: integer
+      created_at:
+        type: string
+      currency:
+        type: string
+      failure_reason:
+        type: string
+      id:
+        type: string
+      ledger_transaction_id:
+        type: string
+      provider:
+        type: string
+      provider_reference:
+        type: string
+      provider_transaction_id:
+        type: string
+      status:
+        type: string
+      succeeded_at:
+        type: string
+      tx_ref:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+      virtual_account_id:
+        type: string
+    type: object
+  models.FlutterwaveVirtualAccountDepositListResponse:
+    properties:
+      deposits:
+        items:
+          $ref: '#/definitions/models.FlutterwaveVirtualAccountDeposit'
+        type: array
+      limit:
+        type: integer
+      offset:
+        type: integer
+    type: object
+  models.FlutterwaveWebhookEvent:
+    properties:
+      attempts:
+        type: integer
+      event_type:
+        type: string
+      id:
+        type: string
+      last_error:
+        type: string
+      outcome:
+        type: string
+      payload:
+        type: object
+      payload_hash:
+        type: string
+      processed_at:
+        type: string
+      provider_transaction_id:
+        type: string
+      provider_tx_ref:
+        type: string
+      received_at:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.LedgerAccountBalanceSummary:
+    properties:
+      account_count:
+        type: integer
+      account_type:
+        type: string
+      currency:
+        type: string
+      total_balance_minor:
+        type: integer
+    type: object
   models.LoggedInResponse:
     properties:
       access_token:
         type: string
+      expires_at:
+        type: string
+      expires_in:
+        example: 3600
+        type: integer
+      refresh_expires_at:
+        type: string
+      refresh_expires_in:
+        example: 86400
+        type: integer
       refresh_token:
         type: string
+      token_type:
+        example: Bearer
+        type: string
+    type: object
+  models.PaymentIntent:
+    properties:
+      amount_minor:
+        type: integer
+      checkout_initialized_at:
+        type: string
+      checkout_url:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      failure_reason:
+        type: string
+      id:
+        type: string
+      provider:
+        type: string
+      provider_status:
+        type: string
+      provider_transaction_id:
+        type: string
+      status:
+        type: string
+      succeeded_at:
+        type: string
+      tx_ref:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.PaymentIntentListResponse:
+    properties:
+      limit:
+        type: integer
+      offset:
+        type: integer
+      payment_intents:
+        items:
+          $ref: '#/definitions/models.PaymentIntent'
+        type: array
+    type: object
+  models.Payout:
+    properties:
+      account_bank:
+        type: string
+      account_name:
+        type: string
+      account_number_masked:
+        type: string
+      amount_minor:
+        type: integer
+      completed_at:
+        type: string
+      completion_ledger_transaction_id:
+        type: string
+      conversion_amount_minor:
+        type: integer
+      conversion_fee_currency:
+        type: string
+      conversion_fee_minor:
+        type: integer
+      conversion_transfer_id:
+        type: string
+      corridor:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      destination_amount_minor:
+        type: integer
+      destination_currency:
+        type: string
+      destination_type:
+        type: string
+      failure_reason:
+        type: string
+      fee_currency:
+        type: string
+      fee_minor:
+        type: integer
+      id:
+        type: string
+      provider:
+        type: string
+      provider_reference:
+        type: string
+      provider_status:
+        type: string
+      provider_transfer_id:
+        type: string
+      release_ledger_transaction_id:
+        type: string
+      reserve_ledger_transaction_id:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.PayoutListResponse:
+    properties:
+      limit:
+        type: integer
+      offset:
+        type: integer
+      payouts:
+        items:
+          $ref: '#/definitions/models.Payout'
+        type: array
+    type: object
+  models.PayoutQuote:
+    properties:
+      conversion_amount_minor:
+        type: integer
+      conversion_fee_currency:
+        type: string
+      conversion_fee_minor:
+        type: integer
+      destination_amount_minor:
+        type: integer
+      destination_currency:
+        type: string
+      destination_type:
+        type: string
+      provider_fee_currency:
+        type: string
+      provider_fee_minor:
+        type: integer
+      rate:
+        type: string
+      recipient_amount_minor:
+        type: integer
+      source_amount_minor:
+        type: integer
+      source_currency:
+        type: string
+    type: object
+  models.ProfileListResponse:
+    properties:
+      profiles:
+        items:
+          $ref: '#/definitions/models.ProfileSummary'
+        type: array
+    type: object
+  models.ProfileSummary:
+    properties:
+      business:
+        $ref: '#/definitions/models.BusinessProfileSummary'
+      city:
+        type: string
+      country:
+        type: string
+      created_at:
+        type: string
+      display_name:
+        type: string
+      id:
+        type: string
+      onboarding_completed_at:
+        type: string
+      profile_type:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.RepresentativeVerification:
+    properties:
+      consent_given_at:
+        type: string
+      created_at:
+        type: string
+      decided_at:
+        type: string
+      failure_reason:
+        type: string
+      id:
+        type: string
+      profile_id:
+        type: string
+      provider:
+        type: string
+      status:
+        type: string
+      submitted_at:
+        type: string
+      summary:
+        $ref: '#/definitions/models.RepresentativeVerificationSummary'
+      updated_at:
+        type: string
+    type: object
+  models.RepresentativeVerificationStart:
+    properties:
+      expires_at:
+        type: string
+      reused:
+        type: boolean
+      session_id:
+        type: string
+      status:
+        type: string
+      url:
+        type: string
+      verification:
+        $ref: '#/definitions/models.RepresentativeVerification'
+    type: object
+  models.RepresentativeVerificationSummary:
+    properties:
+      date_of_birth:
+        type: string
+      document_country:
+        type: string
+      document_expires_on:
+        type: string
+      document_last4:
+        type: string
+      document_type:
+        type: string
+      face_match_score:
+        type: number
+      face_match_status:
+        type: string
+      full_name:
+        type: string
+      liveness_score:
+        type: number
+      liveness_status:
+        type: string
+      nationality:
+        type: string
+    type: object
+  models.StablecoinDepositAddress:
+    properties:
+      address:
+        type: string
+      coin:
+        type: string
+      network:
+        type: string
+    type: object
+  models.StablecoinDepositConfig:
+    properties:
+      convertible_fiat_currencies:
+        items:
+          type: string
+        type: array
+      deposit_addresses:
+        items:
+          $ref: '#/definitions/models.StablecoinDepositAddress'
+        type: array
+      enabled:
+        type: boolean
     type: object
   models.User:
     properties:
@@ -109,12 +1542,299 @@ definitions:
         type: string
       last_name:
         type: string
+      nationality:
+        type: string
       phone_number:
         type: string
       updated_at:
         type: string
       verified:
         type: boolean
+    type: object
+  models.WalletConversion:
+    properties:
+      completed_at:
+        type: string
+      created_at:
+        type: string
+      destination_amount_minor:
+        type: integer
+      destination_currency:
+        type: string
+      failure_reason:
+        type: string
+      fee_currency:
+        type: string
+      fee_minor:
+        type: integer
+      id:
+        type: string
+      ledger_transaction_id:
+        type: string
+      provider:
+        type: string
+      provider_reference:
+        type: string
+      provider_transfer_id:
+        type: string
+      source_amount_minor:
+        type: integer
+      source_currency:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.WalletConversionListResponse:
+    properties:
+      conversions:
+        items:
+          $ref: '#/definitions/models.WalletConversion'
+        type: array
+      limit:
+        type: integer
+      offset:
+        type: integer
+    type: object
+  models.WalletDepositEntry:
+    properties:
+      amount_minor:
+        type: integer
+      conversion_id:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      id:
+        type: string
+      method:
+        type: string
+      provider:
+        type: string
+      provider_reference:
+        type: string
+      reference:
+        type: string
+      status:
+        type: string
+      type:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.WalletDepositListResponse:
+    properties:
+      deposits:
+        items:
+          $ref: '#/definitions/models.WalletDepositEntry'
+        type: array
+      limit:
+        type: integer
+      offset:
+        type: integer
+    type: object
+  models.WalletEntry:
+    properties:
+      amount_minor:
+        type: integer
+      created_at:
+        type: string
+      currency:
+        type: string
+      description:
+        type: string
+      direction:
+        type: string
+      id:
+        type: string
+      payment_method:
+        type: string
+      provider:
+        type: string
+      provider_reference:
+        type: string
+      provider_transaction_id:
+        type: string
+      reference:
+        type: string
+      settled_at:
+        type: string
+      settlement_transaction_id:
+        type: string
+      status:
+        type: string
+      transaction_id:
+        type: string
+      tx_ref:
+        type: string
+      type:
+        type: string
+      wallet_bucket:
+        type: string
+    type: object
+  models.WalletListResponse:
+    properties:
+      wallets:
+        items:
+          $ref: '#/definitions/models.WalletSummary'
+        type: array
+    type: object
+  models.WalletReceipt:
+    properties:
+      amount_display:
+        type: string
+      amount_minor:
+        type: integer
+      created_at:
+        type: string
+      currency:
+        type: string
+      description:
+        type: string
+      direction:
+        type: string
+      issued_at:
+        type: string
+      payment_method:
+        type: string
+      provider:
+        type: string
+      provider_reference:
+        type: string
+      provider_transaction_id:
+        type: string
+      receipt_number:
+        type: string
+      reference:
+        type: string
+      settled_at:
+        type: string
+      status:
+        type: string
+      transaction_id:
+        type: string
+      tx_ref:
+        type: string
+      type:
+        type: string
+      user:
+        $ref: '#/definitions/models.WalletReceiptUser'
+      wallet_bucket:
+        type: string
+    type: object
+  models.WalletReceiptUser:
+    properties:
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+    type: object
+  models.WalletSummary:
+    properties:
+      available_balance_minor:
+        type: integer
+      created_at:
+        type: string
+      currency:
+        type: string
+      id:
+        type: string
+      pending_balance_minor:
+        type: integer
+      total_balance_minor:
+        type: integer
+      updated_at:
+        type: string
+    type: object
+  models.WalletTransactionDetail:
+    properties:
+      amount_minor:
+        type: integer
+      created_at:
+        type: string
+      currency:
+        type: string
+      description:
+        type: string
+      direction:
+        type: string
+      entries:
+        items:
+          $ref: '#/definitions/models.WalletTransactionEntry'
+        type: array
+      metadata:
+        additionalProperties:
+          type: string
+        type: object
+      payment_method:
+        type: string
+      provider:
+        type: string
+      provider_reference:
+        type: string
+      provider_transaction_id:
+        type: string
+      reference:
+        type: string
+      reverses_transaction_id:
+        type: string
+      settled_at:
+        type: string
+      settlement_transaction_id:
+        type: string
+      status:
+        type: string
+      transaction_id:
+        type: string
+      tx_ref:
+        type: string
+      type:
+        type: string
+      wallet_bucket:
+        type: string
+    type: object
+  models.WalletTransactionEntry:
+    properties:
+      amount_minor:
+        type: integer
+      created_at:
+        type: string
+      direction:
+        type: string
+      id:
+        type: string
+      wallet_bucket:
+        type: string
+    type: object
+  models.WalletTransactionsResponse:
+    properties:
+      limit:
+        type: integer
+      offset:
+        type: integer
+      transactions:
+        items:
+          $ref: '#/definitions/models.WalletEntry'
+        type: array
+    type: object
+  models.WebhookEventListResponse:
+    properties:
+      limit:
+        type: integer
+      offset:
+        type: integer
+      webhooks:
+        items:
+          $ref: '#/definitions/models.FlutterwaveWebhookEvent'
+        type: array
     type: object
 host: localhost:8000
 info:
@@ -125,16 +1845,1448 @@ info:
 paths:
   /:
     get:
-      description: Check API availability and database connectivity
+      description: Backwards-compatible API health endpoint.
       produces:
       - application/json
       responses:
         "200":
-          description: API and database are healthy
+          description: API is healthy
           schema:
             additionalProperties: true
             type: object
       summary: Health check
+      tags:
+      - Health
+  /admin/campaigns/{id}/awards:
+    post:
+      consumes:
+      - application/json
+      description: Admin-only. Releases funds from an active campaign's escrow ledger
+        account to the creator's available wallet and records a durable award. Optional
+        Idempotency-Key replays the released award (200) and rejects reuse with different
+        creator/amount (409).
+      parameters:
+      - description: Campaign ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Optional award idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
+      - description: Creator and amount
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.AwardCampaignRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Existing award replayed
+          schema:
+            $ref: '#/definitions/models.CampaignAward'
+        "201":
+          description: Award released
+          schema:
+            $ref: '#/definitions/models.CampaignAward'
+        "400":
+          description: Invalid award request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Admin only
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Campaign or creator not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Campaign state, allocation, or idempotency conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Award campaign funds to a creator (admin)
+      tags:
+      - Admin Campaigns
+  /admin/creator-reviews:
+    get:
+      description: Admin review queue. Pending reviews are ordered by their auto-decision
+        deadline first. Requires an admin user ID in ADMIN_USER_IDS.
+      parameters:
+      - description: Filter by review status
+        enum:
+        - fetching
+        - pending_review
+        - needs_manual_review
+        - approved
+        - rejected
+        in: query
+        name: status
+        type: string
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Creator reviews
+          schema:
+            $ref: '#/definitions/models.CreatorReviewList'
+        "400":
+          description: Invalid query
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Admin access required
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List creator reviews
+      tags:
+      - Admin Creator Reviews
+  /admin/creator-reviews/{id}:
+    get:
+      description: Admin detail view of one creator review, including score signals,
+        profile summary and social accounts.
+      parameters:
+      - description: Creator review ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Creator review detail
+          schema:
+            $ref: '#/definitions/models.CreatorReviewDetailView'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Admin access required
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Review not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get a creator review
+      tags:
+      - Admin Creator Reviews
+  /admin/creator-reviews/{id}/approve:
+    post:
+      consumes:
+      - application/json
+      description: Approves a pending or manual creator review and activates the creator
+        profile. Optional reason is recorded on the review.
+      parameters:
+      - description: Creator review ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Optional approval reason
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/handlers.CreatorReviewDecisionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Review approved
+          schema:
+            $ref: '#/definitions/models.CreatorReviewView'
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Admin access required
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Review not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Review already decided or not ready
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Approve a creator review
+      tags:
+      - Admin Creator Reviews
+  /admin/creator-reviews/{id}/reject:
+    post:
+      consumes:
+      - application/json
+      description: Rejects a pending or manual creator review and archives the creator
+        profile. A reason is required and included in the rejection email.
+      parameters:
+      - description: Creator review ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Rejection reason
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.CreatorReviewDecisionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Review rejected
+          schema:
+            $ref: '#/definitions/models.CreatorReviewView'
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Admin access required
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Review not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Review already decided or not ready
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Reject a creator review
+      tags:
+      - Admin Creator Reviews
+  /admin/payments/intents:
+    get:
+      description: Admin-only paginated payment intents, newest first, optionally
+        filtered by status.
+      parameters:
+      - description: Filter by intent status
+        in: query
+        name: status
+        type: string
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment intents
+          schema:
+            $ref: '#/definitions/models.PaymentIntentListResponse'
+        "400":
+          description: Invalid filter or pagination
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Admin only
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List payment intents (admin finance)
+      tags:
+      - Admin Finance
+  /admin/payments/summary:
+    get:
+      description: 'Admin-only finance overview: payment intent, webhook event, and
+        payout counts by status plus ledger balance totals grouped by account type
+        and currency.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Finance summary
+          schema:
+            $ref: '#/definitions/models.FinanceSummary'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Admin only
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Finance summary (admin)
+      tags:
+      - Admin Finance
+  /admin/payments/webhooks:
+    get:
+      description: Admin-only paginated archived webhook deliveries, newest first,
+        optionally filtered by status.
+      parameters:
+      - description: Filter by webhook status
+        in: query
+        name: status
+        type: string
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Webhook events
+          schema:
+            $ref: '#/definitions/models.WebhookEventListResponse'
+        "400":
+          description: Invalid filter or pagination
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Admin only
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List Flutterwave webhook events (admin finance)
+      tags:
+      - Admin Finance
+  /admin/payouts:
+    get:
+      description: Admin-only paginated payout list, optionally filtered by status.
+      parameters:
+      - description: Filter by payout status (pending, processing, paid, failed, cancelled)
+        in: query
+        name: status
+        type: string
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payouts
+          schema:
+            $ref: '#/definitions/models.PayoutListResponse'
+        "400":
+          description: Invalid filter or pagination
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Admin only
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List all payouts (admin)
+      tags:
+      - Admin Payouts
+  /admin/payouts/{id}/refresh:
+    post:
+      description: Admin-only manual payout verification/reconciliation against Flutterwave
+        Transfers. Automatic transfer.completed webhooks and the worker sweep normally
+        update processing payouts without this call.
+      parameters:
+      - description: Payout ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payout
+          schema:
+            $ref: '#/definitions/models.Payout'
+        "400":
+          description: Invalid payout ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Admin only
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Payout not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Payout cannot be refreshed
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "502":
+          description: Payout provider error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Payouts not configured
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Refresh any payout status (admin)
+      tags:
+      - Admin Payouts
+  /businesses:
+    get:
+      description: Returns every business profile owned by the authenticated user,
+        newest first.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Business profiles
+          schema:
+            $ref: '#/definitions/handlers.BusinessListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List business profiles
+      tags:
+      - Businesses
+  /businesses/{id}:
+    get:
+      description: Returns one business profile owned by the authenticated user.
+      parameters:
+      - description: Business profile ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Business profile
+          schema:
+            $ref: '#/definitions/models.BusinessProfile'
+        "400":
+          description: Invalid business profile ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Business profile not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get a business profile
+      tags:
+      - Businesses
+  /businesses/{id}/verifications/business:
+    get:
+      description: 'Returns the latest business verification attempt for the business:
+        status, registry summary and timestamps.'
+      parameters:
+      - description: Business profile ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Verification state
+          schema:
+            $ref: '#/definitions/models.BusinessVerification'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Business or verification not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get business (tier 3) verification
+      tags:
+      - Verifications
+  /businesses/{id}/verifications/business/refresh:
+    post:
+      description: Fetches the provider decision for the latest KYB session and applies
+        it. Use when a webhook delivery may have been missed.
+      parameters:
+      - description: Business profile ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Updated verification state
+          schema:
+            $ref: '#/definitions/models.BusinessVerification'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Business or verification not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Identity verification is unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Reconcile business (tier 3) verification
+      tags:
+      - Verifications
+  /businesses/{id}/verifications/business/session:
+    post:
+      consumes:
+      - application/json
+      description: Creates a Didit hosted KYB (registry) session for the business
+        and returns its URL. Requires tier 2 (representative verification) first.
+        A live session for the business is reused while its URL is younger than 7
+        days.
+      parameters:
+      - description: Business profile ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Consent
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.BusinessVerificationStartRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Live session reused
+          schema:
+            $ref: '#/definitions/models.BusinessVerificationStart'
+        "201":
+          description: Session created
+          schema:
+            $ref: '#/definitions/models.BusinessVerificationStart'
+        "400":
+          description: Consent missing or invalid business ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Member role cannot verify the business
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Business profile not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Tier 2 required or business already verified
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "429":
+          description: Rate limit exceeded
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Identity verification is unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Start business (tier 3) verification
+      tags:
+      - Verifications
+  /businesses/{id}/verifications/representative:
+    get:
+      description: 'Returns the latest representative verification attempt for the
+        business: status, decision summary and timestamps. Identity document data
+        is masked.'
+      parameters:
+      - description: Business profile ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Verification state
+          schema:
+            $ref: '#/definitions/models.RepresentativeVerification'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Business or verification not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get representative (tier 2) verification
+      tags:
+      - Verifications
+  /businesses/{id}/verifications/representative/refresh:
+    post:
+      description: Fetches the provider decision for the latest session and applies
+        it. Use when a webhook delivery may have been missed.
+      parameters:
+      - description: Business profile ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Updated verification state
+          schema:
+            $ref: '#/definitions/models.RepresentativeVerification'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Business or verification not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Identity verification is unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Reconcile representative (tier 2) verification
+      tags:
+      - Verifications
+  /businesses/{id}/verifications/representative/session:
+    post:
+      consumes:
+      - application/json
+      description: Creates a Didit hosted KYC session for the authorized representative
+        of the business and returns its URL. A previously approved verification is
+        reused for the same user, upgrading the business without a new session.
+      parameters:
+      - description: Business profile ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Consent
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.RepresentativeVerificationStartRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Existing session or approval reused
+          schema:
+            $ref: '#/definitions/models.RepresentativeVerificationStart'
+        "201":
+          description: Session created
+          schema:
+            $ref: '#/definitions/models.RepresentativeVerificationStart'
+        "400":
+          description: Consent missing or invalid business ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Member role cannot represent the business
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Business profile not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Business is already representative verified
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "429":
+          description: Rate limit exceeded
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Identity verification is unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Start representative (tier 2) verification
+      tags:
+      - Verifications
+  /businesses/onboarding:
+    post:
+      consumes:
+      - application/json
+      description: Creates a business profile owned by the authenticated user. A user
+        can own multiple businesses. The profile is active immediately at verification
+        tier 1 and an acknowledgement email is queued.
+      parameters:
+      - description: Business onboarding payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.BusinessOnboardingRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Business profile created
+          schema:
+            $ref: '#/definitions/models.BusinessProfile'
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "429":
+          description: Rate limit exceeded
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create a business profile
+      tags:
+      - Businesses
+  /campaigns:
+    get:
+      description: Returns campaigns owned by the authenticated user, newest first.
+      parameters:
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaigns
+          schema:
+            $ref: '#/definitions/models.CampaignListResponse'
+        "400":
+          description: Invalid pagination
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List owned campaigns
+      tags:
+      - Campaigns
+    post:
+      consumes:
+      - application/json
+      description: Creates a draft campaign owned by the authenticated user. Budget
+        is stored in integer minor units (100 to 1000000000) in the owner's wallet
+        base currency. Funding is a separate call that moves the full budget from
+        the owner's available wallet into campaign escrow.
+      parameters:
+      - description: Campaign details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.CreateCampaignRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Campaign created
+          schema:
+            $ref: '#/definitions/models.Campaign'
+        "400":
+          description: Invalid campaign fields
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create a draft campaign
+      tags:
+      - Campaigns
+  /campaigns/{id}:
+    get:
+      description: Returns one campaign owned by the authenticated user with escrow
+        status and funded/allocated/refunded minor-unit totals.
+      parameters:
+      - description: Campaign ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaign
+          schema:
+            $ref: '#/definitions/models.Campaign'
+        "400":
+          description: Invalid campaign ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Campaign not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get an owned campaign
+      tags:
+      - Campaigns
+  /campaigns/{id}/awards:
+    get:
+      description: Returns awards released from the authenticated owner's campaign
+        to creators, newest first.
+      parameters:
+      - description: Campaign ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaign awards
+          schema:
+            $ref: '#/definitions/models.CampaignAwardListResponse'
+        "400":
+          description: Invalid ID or pagination
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Campaign not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List campaign awards
+      tags:
+      - Campaigns
+  /campaigns/{id}/close:
+    post:
+      description: Closes a draft campaign or refunds the unallocated escrow balance
+        of an active campaign back to the owner's available wallet. Closing is idempotent
+        once closed; active campaigns with pending awards return 409.
+      parameters:
+      - description: Campaign ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Closed campaign
+          schema:
+            $ref: '#/definitions/models.Campaign'
+        "400":
+          description: Invalid campaign ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Campaign not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Campaign cannot be closed
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Close a campaign and refund remaining escrow
+      tags:
+      - Campaigns
+  /campaigns/{id}/fund:
+    post:
+      description: Moves the campaign's full budget from the owner's available wallet
+        into ledger-backed campaign escrow and marks the campaign active. Repeating
+        on an already-active campaign returns it without posting again. Insufficient
+        available balance returns 400.
+      parameters:
+      - description: Campaign ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Funded campaign
+          schema:
+            $ref: '#/definitions/models.Campaign'
+        "400":
+          description: Invalid ID or insufficient available balance
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Campaign not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Campaign is not fundable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Fund a campaign from available wallet balance
+      tags:
+      - Campaigns
+  /creators/me:
+    get:
+      description: Returns the authenticated user's creator profile, social accounts,
+        availability defaults and preferences.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Creator profile
+          schema:
+            $ref: '#/definitions/models.CreatorProfile'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Creator profile not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get creator profile
+      tags:
+      - Creators
+  /creators/onboarding:
+    post:
+      consumes:
+      - application/json
+      description: Creates the authenticated user's creator profile with social accounts
+        and audience data. The profile is placed in pending review and a confirmation
+        email is queued.
+      parameters:
+      - description: Creator onboarding payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.CreatorOnboardingRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Creator profile created
+          schema:
+            $ref: '#/definitions/models.CreatorProfile'
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Creator profile already exists
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create creator onboarding profile
+      tags:
+      - Creators
+  /forgot-password:
+    post:
+      consumes:
+      - application/json
+      description: Sends a single-use password reset link if the account exists. Always
+        returns 200 to avoid account enumeration.
+      parameters:
+      - description: Account email
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/auth.ForgotPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Request accepted
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Request a password reset
+      tags:
+      - Authentication
+  /livez:
+    get:
+      description: Returns 200 while the process is running.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Process is alive
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Liveness check
       tags:
       - Health
   /login:
@@ -226,6 +3378,53 @@ paths:
       summary: Logout user
       tags:
       - Authentication
+  /profile:
+    get:
+      description: Returns every creator and business profile owned by the authenticated
+        user, newest first, with verification tier and tier-2 state for businesses.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Profiles
+          schema:
+            $ref: '#/definitions/models.ProfileListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List profiles
+      tags:
+      - Profiles
+  /readyz:
+    get:
+      description: Checks PostgreSQL and Redis connectivity.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Dependencies are healthy
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: One or more dependencies are unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Readiness check
+      tags:
+      - Health
   /refresh:
     post:
       consumes:
@@ -271,8 +3470,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Create a new user account with name, email, optional phone number,
-        and password
+      description: Create a new user account with name, email, required ISO2 nationality,
+        and password. Phone number is no longer collected at registration. The user's
+        single base-currency wallet is created from nationality.
       parameters:
       - description: User registration details
         in: body
@@ -349,6 +3549,41 @@ paths:
               type: string
             type: object
       summary: Resend verification email
+      tags:
+      - Authentication
+  /reset-password:
+    post:
+      consumes:
+      - application/json
+      description: Consume a single-use reset token, update the password and revoke
+        all active refresh tokens.
+      parameters:
+      - description: Reset token and new password
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/auth.ResetPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Password reset and new tokens issued
+          schema:
+            $ref: '#/definitions/models.LoggedInResponse'
+        "400":
+          description: Invalid or expired token
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Reset password
       tags:
       - Authentication
   /users/me:
@@ -455,7 +3690,1263 @@ paths:
       summary: Verify email Token
       tags:
       - Authentication
+  /wallet:
+    get:
+      description: 'Wallet core endpoint: returns the authenticated user''s single
+        nationality-based base-currency wallet with pending, available and total balances
+        in minor units. Missing wallets are lazily created for accounts that predate
+        the ledger.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Wallet balances
+          schema:
+            $ref: '#/definitions/models.WalletListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get wallet balances
+      tags:
+      - Wallet Core
+  /wallet/deposits:
+    get:
+      description: Unified deposits feed for the authenticated user, newest first,
+        merging fiat top-up payment intents, NGN virtual-account bank deposits, and
+        external USDT/USDC deposits. Cursor/offset pagination applies to the merged
+        feed.
+      parameters:
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Unified wallet deposits
+          schema:
+            $ref: '#/definitions/models.WalletDepositListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List all wallet deposits
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/conversions:
+    get:
+      description: Returns durable fiat <-> USDT/USDC conversions for the authenticated
+        user, including explicit provider fees.
+      parameters:
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Wallet conversions
+          schema:
+            $ref: '#/definitions/models.WalletConversionListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List wallet conversions
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/conversions/{id}:
+    get:
+      description: Returns one wallet conversion owned by the authenticated user with
+        source/destination amounts and explicit fees.
+      parameters:
+      - description: Conversion ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Wallet conversion
+          schema:
+            $ref: '#/definitions/models.WalletConversion'
+        "400":
+          description: Invalid conversion ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Conversion not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get one wallet conversion
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/conversions/{id}/refresh:
+    post:
+      description: Manual reconciliation fallback that verifies a processing conversion
+        with Flutterwave and completes/credits or fails the linked crypto deposit.
+      parameters:
+      - description: Conversion ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Wallet conversion
+          schema:
+            $ref: '#/definitions/models.WalletConversion'
+        "400":
+          description: Invalid conversion ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Conversion not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conversion cannot be refreshed in its current state
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "502":
+          description: Provider error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Provider not configured
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Refresh a wallet conversion
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/crypto:
+    get:
+      description: Returns verified external crypto deposits for the authenticated
+        user, newest first, with their conversion status.
+      parameters:
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Crypto deposits
+          schema:
+            $ref: '#/definitions/models.CryptoDepositListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List external USDT/USDC deposits
+      tags:
+      - Wallet Deposits
+    post:
+      consumes:
+      - application/json
+      description: Verifies a USDT/USDC external wallet transfer using Flutterwave's
+        merchant wallet statement by tx_hash, records the deposit idempotently, and
+        starts an automatic stablecoin -> base fiat conversion. Only USDT and USDC
+        are supported; RLUSD and native SOL are excluded.
+      parameters:
+      - description: External stablecoin deposit proof
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.CreateCryptoDepositRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Existing deposit replayed
+          schema:
+            $ref: '#/definitions/models.CryptoDeposit'
+        "201":
+          description: Deposit verified and conversion started
+          schema:
+            $ref: '#/definitions/models.CryptoDeposit'
+        "400":
+          description: Invalid or too small deposit
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Deposit already claimed
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "502":
+          description: Stablecoin provider error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Stablecoin funding disabled or not configured
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Verify and credit an external USDT/USDC deposit
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/crypto-addresses:
+    get:
+      description: Returns merchant-level Flutterwave inbound USDT/USDC deposit addresses
+        for the authenticated user's convertible base fiat currency. Top1 verifies
+        external crypto deposits by transaction hash against Flutterwave's wallet
+        statement and converts the stablecoin into the user's single base-currency
+        wallet.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Stablecoin deposit configuration
+          schema:
+            $ref: '#/definitions/models.StablecoinDepositConfig'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "502":
+          description: Stablecoin provider error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Stablecoin provider not configured
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get USDT/USDC deposit addresses
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/crypto/{id}:
+    get:
+      description: Returns one crypto deposit owned by the authenticated user with
+        its conversion details.
+      parameters:
+      - description: Crypto deposit ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Crypto deposit
+          schema:
+            $ref: '#/definitions/models.CryptoDeposit'
+        "400":
+          description: Invalid deposit ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Deposit not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get one external USDT/USDC deposit
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/payment-intents:
+    get:
+      description: Returns the authenticated user's fiat wallet top-up payment intents,
+        newest first, within the deposits section of the wallet API.
+      parameters:
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment intents
+          schema:
+            $ref: '#/definitions/models.PaymentIntentListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List wallet top-up payment intents
+      tags:
+      - Wallet Deposits
+    post:
+      consumes:
+      - application/json
+      description: Creates a server-authoritative pending payment intent for wallet
+        funding in minor units (100 to 1000000000) in the authenticated user's single
+        nationality-based base currency. No provider call is made here; call POST
+        /wallet/payment-intents/{id}/checkout to get the Flutterwave checkout link.
+        Supplying the same Idempotency-Key with identical amount/currency returns
+        the existing intent with 200; reusing it with different parameters returns
+        409.
+      parameters:
+      - description: Optional per-user idempotency key (1-128 printable ASCII characters)
+        in: header
+        name: Idempotency-Key
+        type: string
+      - description: Top-up amount and currency
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.CreatePaymentIntentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Existing payment intent replayed for the same idempotency key
+          schema:
+            $ref: '#/definitions/models.PaymentIntent'
+        "201":
+          description: Payment intent created
+          schema:
+            $ref: '#/definitions/models.PaymentIntent'
+        "400":
+          description: Invalid amount, currency, idempotency key, or request body
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Idempotency-Key reused with different parameters
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create a wallet top-up payment intent
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/payment-intents/{id}:
+    get:
+      description: Returns one payment intent owned by the authenticated user, including
+        status, provider transaction details when available, and the stored checkout_url.
+        Use this endpoint to poll for webhook-verified completion.
+      parameters:
+      - description: Payment intent ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment intent
+          schema:
+            $ref: '#/definitions/models.PaymentIntent'
+        "400":
+          description: Invalid payment intent ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Payment intent not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get a wallet payment intent
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/payment-intents/{id}/checkout:
+    post:
+      description: Creates a Flutterwave Standard Checkout hosted link for the authenticated
+        user's pending payment intent and stores it on the intent. Repeating the call
+        returns the same stored link without another provider call. Concurrent initialization
+        returns 409; succeeded/failed/cancelled/expired intents are not payable.
+      parameters:
+      - description: Payment intent ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment intent with checkout_url
+          schema:
+            $ref: '#/definitions/models.PaymentIntent'
+        "400":
+          description: Invalid payment intent ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Payment intent not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Not payable or initialization already in progress
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "502":
+          description: Checkout provider unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Checkout not configured
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Initialize or reuse Flutterwave checkout for a payment intent
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/virtual-account:
+    get:
+      description: Returns the authenticated user's recorded NGN static virtual account.
+        Returns 404 when the user has not opted in to bank-transfer funding; wallet
+        ledger routes remain fully usable without one. Identity numbers are never
+        included.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Virtual account
+          schema:
+            $ref: '#/definitions/models.FlutterwaveVirtualAccount'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Virtual account not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get optional NGN static virtual account
+      tags:
+      - Wallet Deposits
+    post:
+      consumes:
+      - application/json
+      description: Opt-in endpoint for bank-transfer funding. Returns the authenticated
+        user's existing active NGN static virtual account with 200 without asking
+        for identity again (empty body is allowed when an account already exists),
+        or provisions one with Flutterwave. Exactly one of BVN or NIN is required
+        on first provisioning; the identity number is encrypted at rest and never
+        returned. Users who skip this endpoint keep their normal ledger wallets and
+        have no virtual-account row.
+      parameters:
+      - description: Exactly one of BVN or NIN is required on first provisioning;
+          omit when an active account already exists
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/handlers.ProvisionVirtualAccountRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Existing virtual account
+          schema:
+            $ref: '#/definitions/models.FlutterwaveVirtualAccount'
+        "201":
+          description: Virtual account provisioned
+          schema:
+            $ref: '#/definitions/models.FlutterwaveVirtualAccount'
+        "400":
+          description: Invalid request or missing/invalid identity
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Provisioning already in progress
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "502":
+          description: Virtual account provider unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Virtual account provisioning is not configured
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Set up optional NGN bank-transfer funding
+      tags:
+      - Wallet Deposits
+  /wallet/deposits/virtual-account/deposits:
+    get:
+      description: Returns verified bank-transfer deposits credited through the authenticated
+        user's NGN static virtual account, newest first.
+      parameters:
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Virtual account deposits
+          schema:
+            $ref: '#/definitions/models.FlutterwaveVirtualAccountDepositListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List NGN virtual-account deposits
+      tags:
+      - Wallet Deposits
+  /wallet/transactions:
+    get:
+      description: Returns ledger entries affecting the authenticated user's wallet
+        accounts, newest first. Optionally filter by currency.
+      parameters:
+      - description: Filter by supported currency code (e.g. NGN or USD)
+        in: query
+        name: currency
+        type: string
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Wallet ledger entries
+          schema:
+            $ref: '#/definitions/models.WalletTransactionsResponse'
+        "400":
+          description: Invalid query
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List wallet ledger entries
+      tags:
+      - Wallet Core
+  /wallet/transactions/{id}:
+    get:
+      description: Returns one owner-visible ledger transaction with settlement status,
+        payment method, provider references, safe metadata and wallet ledger entries.
+      parameters:
+      - description: Ledger transaction ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Wallet transaction detail
+          schema:
+            $ref: '#/definitions/models.WalletTransactionDetail'
+        "400":
+          description: Invalid transaction ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Transaction not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get a wallet ledger transaction
+      tags:
+      - Wallet Core
+  /wallet/transactions/{id}/receipt:
+    get:
+      description: 'Returns a printable receipt for one owner-visible ledger transaction.
+        Defaults to JSON; pass ?format=pdf or Accept: application/pdf for a PDF document.'
+      parameters:
+      - description: Ledger transaction ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 'Receipt format: json (default) or pdf'
+        in: query
+        name: format
+        type: string
+      produces:
+      - application/json
+      - application/pdf
+      responses:
+        "200":
+          description: PDF receipt
+          schema:
+            type: file
+        "400":
+          description: Invalid transaction ID or format
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Transaction not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get a wallet transaction receipt
+      tags:
+      - Wallet Core
+  /wallet/withdrawals:
+    get:
+      description: Returns payouts for the authenticated user, newest first. Account
+        numbers are always masked.
+      parameters:
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Page offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payouts
+          schema:
+            $ref: '#/definitions/models.PayoutListResponse'
+        "400":
+          description: Invalid pagination
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List own payouts
+      tags:
+      - Wallet Withdrawals
+    post:
+      consumes:
+      - application/json
+      description: Creates a payout from the authenticated user's single available
+        base-currency wallet to a fiat bank (same or cross-currency) or an external
+        USDT/USDC wallet. Requires PAYOUTS_ENABLED and a valid PAYMENTS_ENCRYPTION_KEY.
+        The optional corridor defaults to <walletCurrency>_BANK for bank payouts or
+        <walletCurrency>_STABLECOIN for USDT/USDC payouts (for example GHS wallet
+        to NGN bank uses GHS_BANK); if supplied it must be enabled in PAYOUT_CORRIDORS
+        and its prefix must match the wallet currency. For cross-currency fiat or
+        stablecoin payouts supply destination_currency, destination_type and destination_amount_minor;
+        the source debit is quoted from Flutterwave rates/fees. Stablecoin payouts
+        are two-leg durable flows (fiat -> USDT/USDC conversion, then stablecoin payout),
+        with conversion and payout fees recorded explicitly. Funds are reserved in
+        payout_pending before Flutterwave is called; definitive provider failures
+        release the reservation. Beneficiary account numbers/wallet addresses and
+        corridor meta are encrypted at rest and returned masked only. Optional Idempotency-Key
+        replays the same payout (200) and returns 409 on different parameters.
+      parameters:
+      - description: Optional payout idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
+      - description: Payout destination and amount
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.CreatePayoutRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Existing payout replayed
+          schema:
+            $ref: '#/definitions/models.Payout'
+        "201":
+          description: Payout submitted
+          schema:
+            $ref: '#/definitions/models.Payout'
+        "400":
+          description: Invalid request, corridor, or insufficient balance
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Idempotency or state conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "502":
+          description: Payout provider error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Payouts disabled or not configured
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Request a payout
+      tags:
+      - Wallet Withdrawals
+  /wallet/withdrawals/{id}:
+    get:
+      description: Returns one payout owned by the authenticated user with masked
+        account number, status, provider status, fee, and ledger references.
+      parameters:
+      - description: Payout ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payout
+          schema:
+            $ref: '#/definitions/models.Payout'
+        "400":
+          description: Invalid payout ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Payout not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get one payout
+      tags:
+      - Wallet Withdrawals
+  /wallet/withdrawals/{id}/refresh:
+    post:
+      description: 'Manual on-demand reconciliation fallback: verifies a processing
+        payout with Flutterwave Transfers and applies completion (with explicit provider
+        fee expense) or failure (releasing reserved funds back to the user''s available
+        wallet). Payouts normally update automatically from transfer.completed webhooks
+        and the worker reconciliation sweep. Paid payouts return unchanged; failed
+        payouts retry any missing reservation release.'
+      parameters:
+      - description: Payout ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payout
+          schema:
+            $ref: '#/definitions/models.Payout'
+        "400":
+          description: Invalid payout ID
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Payout not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Payout cannot be refreshed in its current state
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "502":
+          description: Payout provider error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Payouts not configured
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Refresh payout status from Flutterwave
+      tags:
+      - Wallet Withdrawals
+  /wallet/withdrawals/quote:
+    post:
+      consumes:
+      - application/json
+      description: Returns an explicit payout quote across currencies. Source wallet
+        currency is the user's single base currency. For cross-currency fiat payouts
+        the quote includes the FX rate and provider fee; for USDT/USDC payouts it
+        includes the conversion amount and both conversion and stablecoin payout fees.
+        Provider fees are explicit and never silently netted from creator earnings
+        or campaign budgets.
+      parameters:
+      - description: Payout destination quote parameters
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.QuotePayoutRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payout quote
+          schema:
+            $ref: '#/definitions/models.PayoutQuote'
+        "400":
+          description: Invalid request or amount
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "502":
+          description: Payout provider error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Payouts disabled or not configured
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Quote a fiat bank or stablecoin payout
+      tags:
+      - Wallet Withdrawals
+  /webhooks/flutterwave:
+    post:
+      consumes:
+      - application/json
+      description: Authenticates the verif-hash header, archives the delivery and
+        queues idempotent processing. Payment credits happen asynchronously after
+        Flutterwave transaction verification.
+      parameters:
+      - description: Shared webhook secret configured in the Flutterwave dashboard
+        in: header
+        name: verif-hash
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Webhook accepted
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid webhook payload
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Invalid webhook hash
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "413":
+          description: Webhook payload too large
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Webhook processing failed
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Webhook is not configured
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Receive a Flutterwave webhook
+      tags:
+      - Webhooks
 schemes:
 - http
 - https
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"

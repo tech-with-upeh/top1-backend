@@ -14,8 +14,18 @@ func RateLimit(
 	limiter *redis_rate.Limiter,
 	limit redis_rate.Limit,
 ) gin.HandlerFunc {
+	return RateLimitWithPrefix(limiter, limit, "default")
+}
+
+// RateLimitWithPrefix isolates buckets so a global limit and a stricter
+// per-route limit do not share the same Redis GCRA state.
+func RateLimitWithPrefix(
+	limiter *redis_rate.Limiter,
+	limit redis_rate.Limit,
+	prefix string,
+) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		key := "api:" + c.ClientIP() + ":" + c.FullPath()
+		key := "api:" + prefix + ":" + c.ClientIP() + ":" + c.FullPath()
 
 		result, err := limiter.Allow(
 			c.Request.Context(),

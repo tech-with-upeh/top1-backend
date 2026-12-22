@@ -3,12 +3,14 @@ package db
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func Connect(dbURL string) (*pgxpool.Pool, error) {
-	var ctx context.Context = context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 
 	var config *pgxpool.Config
 	var err error
@@ -22,12 +24,12 @@ func Connect(dbURL string) (*pgxpool.Pool, error) {
 	var pool *pgxpool.Pool
 	pool, err = pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
-		slog.Error("Unable to create connection Pool: %v", err)
+		slog.Error("Unable to create connection pool", "error", err)
 		return nil, err
 	}
 
-	if pool.Ping(ctx) != nil {
-		slog.Error("Unable to Ping DATABASE")
+	if err := pool.Ping(ctx); err != nil {
+		slog.Error("Unable to ping database", "error", err)
 		pool.Close()
 		return nil, err
 	}

@@ -76,6 +76,37 @@ func (q *Queries) ClaimEmailDelivery(ctx context.Context, arg ClaimEmailDelivery
 	return result.RowsAffected(), nil
 }
 
+const claimWelcomeEmail = `-- name: ClaimWelcomeEmail :one
+UPDATE users
+SET welcome_email_sent_at = CURRENT_TIMESTAMP
+WHERE id = $1
+  AND welcome_email_sent_at IS NULL
+RETURNING id
+`
+
+func (q *Queries) ClaimWelcomeEmail(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, claimWelcomeEmail, id)
+	var id_2 pgtype.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
+const consumePasswordReset = `-- name: ConsumePasswordReset :one
+UPDATE password_resets
+SET used_at = CURRENT_TIMESTAMP
+WHERE id = $1
+  AND used_at IS NULL
+  AND expires_at > CURRENT_TIMESTAMP
+RETURNING id
+`
+
+func (q *Queries) ConsumePasswordReset(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, consumePasswordReset, id)
+	var id_2 pgtype.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
 const createEmailVerification = `-- name: CreateEmailVerification :exec
 INSERT INTO email_verifications (
     user_id,
@@ -103,23 +134,53 @@ func (q *Queries) CreateEmailVerification(ctx context.Context, arg CreateEmailVe
 	return err
 }
 
-const createRefreshToken = `-- name: CreateRefreshToken :exec
-INSERT INTO refresh_tokens (
+const createPasswordReset = `-- name: CreatePasswordReset :one
+INSERT INTO password_resets (
     user_id,
     token_hash,
     expires_at
 )
 VALUES ($1, $2, $3)
+RETURNING id
+`
+
+type CreatePasswordResetParams struct {
+	UserID    pgtype.UUID        `json:"user_id"`
+	TokenHash *string            `json:"token_hash"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+}
+
+func (q *Queries) CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, createPasswordReset, arg.UserID, arg.TokenHash, arg.ExpiresAt)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createRefreshToken = `-- name: CreateRefreshToken :exec
+INSERT INTO refresh_tokens (
+    user_id,
+    token_hash,
+    family_id,
+    expires_at
+)
+VALUES ($1, $2, $3, $4)
 `
 
 type CreateRefreshTokenParams struct {
 	UserID    pgtype.UUID        `json:"user_id"`
 	TokenHash string             `json:"token_hash"`
+	FamilyID  pgtype.UUID        `json:"family_id"`
 	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
 }
 
 func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error {
-	_, err := q.db.Exec(ctx, createRefreshToken, arg.UserID, arg.TokenHash, arg.ExpiresAt)
+	_, err := q.db.Exec(ctx, createRefreshToken,
+		arg.UserID,
+		arg.TokenHash,
+		arg.FamilyID,
+		arg.ExpiresAt,
+	)
 	return err
 }
 
@@ -130,10 +191,11 @@ INSERT INTO users (
     email,
     password_hash,
     phone_number,
+    nationality,
     active,
     verified
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING
     id,
     first_name,
@@ -141,6 +203,7 @@ RETURNING
     email,
     password_hash,
     phone_number,
+    nationality,
     active,
     verified,
     created_at,
@@ -153,21 +216,23 @@ type CreateUserParams struct {
 	Email        string  `json:"email"`
 	PasswordHash string  `json:"password_hash"`
 	PhoneNumber  *string `json:"phone_number"`
+	Nationality  string  `json:"nationality"`
 	Active       *bool   `json:"active"`
 	Verified     *bool   `json:"verified"`
 }
 
 type CreateUserRow struct {
-	ID           pgtype.UUID      `json:"id"`
-	FirstName    string           `json:"first_name"`
-	LastName     string           `json:"last_name"`
-	Email        string           `json:"email"`
-	PasswordHash string           `json:"password_hash"`
-	PhoneNumber  *string          `json:"phone_number"`
-	Active       *bool            `json:"active"`
-	Verified     *bool            `json:"verified"`
-	CreatedAt    pgtype.Timestamp `json:"created_at"`
-	UpdatedAt    pgtype.Timestamp `json:"updated_at"`
+	ID           pgtype.UUID        `json:"id"`
+	FirstName    string             `json:"first_name"`
+	LastName     string             `json:"last_name"`
+	Email        string             `json:"email"`
+	PasswordHash string             `json:"password_hash"`
+	PhoneNumber  *string            `json:"phone_number"`
+	Nationality  string             `json:"nationality"`
+	Active       *bool              `json:"active"`
+	Verified     *bool              `json:"verified"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error) {
@@ -177,6 +242,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 		arg.Email,
 		arg.PasswordHash,
 		arg.PhoneNumber,
+		arg.Nationality,
 		arg.Active,
 		arg.Verified,
 	)
@@ -188,12 +254,66 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 		&i.Email,
 		&i.PasswordHash,
 		&i.PhoneNumber,
+		&i.Nationality,
 		&i.Active,
 		&i.Verified,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const deleteExpiredPasswordResets = `-- name: DeleteExpiredPasswordResets :execrows
+DELETE FROM password_resets
+WHERE expires_at < CURRENT_TIMESTAMP - INTERVAL '30 days'
+`
+
+func (q *Queries) DeleteExpiredPasswordResets(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredPasswordResets)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteExpiredRefreshTokens = `-- name: DeleteExpiredRefreshTokens :execrows
+DELETE FROM refresh_tokens
+WHERE expires_at < CURRENT_TIMESTAMP - INTERVAL '30 days'
+`
+
+func (q *Queries) DeleteExpiredRefreshTokens(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredRefreshTokens)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteOldEmailDeliveries = `-- name: DeleteOldEmailDeliveries :execrows
+DELETE FROM email_deliveries
+WHERE status = 'sent'
+  AND created_at < CURRENT_TIMESTAMP - INTERVAL '30 days'
+`
+
+func (q *Queries) DeleteOldEmailDeliveries(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldEmailDeliveries)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteStaleEmailVerifications = `-- name: DeleteStaleEmailVerifications :execrows
+DELETE FROM email_verifications
+WHERE expires_at < CURRENT_TIMESTAMP - INTERVAL '30 days'
+`
+
+func (q *Queries) DeleteStaleEmailVerifications(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteStaleEmailVerifications)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getEmailDeliveryStatus = `-- name: GetEmailDeliveryStatus :one
@@ -217,14 +337,28 @@ SELECT
     token_hash,
     expires_at,
     verified_at,
+    attempts,
+    locked_until,
     created_at
 FROM email_verifications
 WHERE user_id = $1
 `
 
-func (q *Queries) GetEmailVerificationByUserID(ctx context.Context, userID pgtype.UUID) (EmailVerification, error) {
+type GetEmailVerificationByUserIDRow struct {
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	OtpHash     string             `json:"otp_hash"`
+	TokenHash   string             `json:"token_hash"`
+	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	VerifiedAt  pgtype.Timestamptz `json:"verified_at"`
+	Attempts    int32              `json:"attempts"`
+	LockedUntil pgtype.Timestamptz `json:"locked_until"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+func (q *Queries) GetEmailVerificationByUserID(ctx context.Context, userID pgtype.UUID) (GetEmailVerificationByUserIDRow, error) {
 	row := q.db.QueryRow(ctx, getEmailVerificationByUserID, userID)
-	var i EmailVerification
+	var i GetEmailVerificationByUserIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -232,7 +366,78 @@ func (q *Queries) GetEmailVerificationByUserID(ctx context.Context, userID pgtyp
 		&i.TokenHash,
 		&i.ExpiresAt,
 		&i.VerifiedAt,
+		&i.Attempts,
+		&i.LockedUntil,
 		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getPasswordResetByTokenHash = `-- name: GetPasswordResetByTokenHash :one
+SELECT
+    id,
+    user_id,
+    expires_at,
+    used_at,
+    created_at
+FROM password_resets
+WHERE token_hash = $1
+ORDER BY created_at DESC
+LIMIT 1
+`
+
+type GetPasswordResetByTokenHashRow struct {
+	ID        pgtype.UUID        `json:"id"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+	UsedAt    pgtype.Timestamptz `json:"used_at"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+func (q *Queries) GetPasswordResetByTokenHash(ctx context.Context, tokenHash *string) (GetPasswordResetByTokenHashRow, error) {
+	row := q.db.QueryRow(ctx, getPasswordResetByTokenHash, tokenHash)
+	var i GetPasswordResetByTokenHashRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ExpiresAt,
+		&i.UsedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getRefreshTokenByHash = `-- name: GetRefreshTokenByHash :one
+SELECT
+    id,
+    family_id,
+    revoked_at,
+    expires_at
+FROM refresh_tokens
+WHERE user_id = $1
+  AND token_hash = $2
+`
+
+type GetRefreshTokenByHashParams struct {
+	UserID    pgtype.UUID `json:"user_id"`
+	TokenHash string      `json:"token_hash"`
+}
+
+type GetRefreshTokenByHashRow struct {
+	ID        pgtype.UUID        `json:"id"`
+	FamilyID  pgtype.UUID        `json:"family_id"`
+	RevokedAt pgtype.Timestamptz `json:"revoked_at"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+}
+
+func (q *Queries) GetRefreshTokenByHash(ctx context.Context, arg GetRefreshTokenByHashParams) (GetRefreshTokenByHashRow, error) {
+	row := q.db.QueryRow(ctx, getRefreshTokenByHash, arg.UserID, arg.TokenHash)
+	var i GetRefreshTokenByHashRow
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.RevokedAt,
+		&i.ExpiresAt,
 	)
 	return i, err
 }
@@ -245,29 +450,31 @@ SELECT
     email,
     password_hash,
     phone_number,
+    nationality,
     active,
     verified,
     created_at,
     updated_at
 FROM users
-WHERE email = $1
+WHERE lower(email) = lower($1)
 `
 
 type GetUserByEmailRow struct {
-	ID           pgtype.UUID      `json:"id"`
-	FirstName    string           `json:"first_name"`
-	LastName     string           `json:"last_name"`
-	Email        string           `json:"email"`
-	PasswordHash string           `json:"password_hash"`
-	PhoneNumber  *string          `json:"phone_number"`
-	Active       *bool            `json:"active"`
-	Verified     *bool            `json:"verified"`
-	CreatedAt    pgtype.Timestamp `json:"created_at"`
-	UpdatedAt    pgtype.Timestamp `json:"updated_at"`
+	ID           pgtype.UUID        `json:"id"`
+	FirstName    string             `json:"first_name"`
+	LastName     string             `json:"last_name"`
+	Email        string             `json:"email"`
+	PasswordHash string             `json:"password_hash"`
+	PhoneNumber  *string            `json:"phone_number"`
+	Nationality  string             `json:"nationality"`
+	Active       *bool              `json:"active"`
+	Verified     *bool              `json:"verified"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }
 
-func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
-	row := q.db.QueryRow(ctx, getUserByEmail, email)
+func (q *Queries) GetUserByEmail(ctx context.Context, lower string) (GetUserByEmailRow, error) {
+	row := q.db.QueryRow(ctx, getUserByEmail, lower)
 	var i GetUserByEmailRow
 	err := row.Scan(
 		&i.ID,
@@ -276,6 +483,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 		&i.Email,
 		&i.PasswordHash,
 		&i.PhoneNumber,
+		&i.Nationality,
 		&i.Active,
 		&i.Verified,
 		&i.CreatedAt,
@@ -292,6 +500,7 @@ SELECT
     email,
     password_hash,
     phone_number,
+    nationality,
     active,
     verified,
     created_at,
@@ -301,16 +510,17 @@ WHERE id = $1
 `
 
 type GetUserByIDRow struct {
-	ID           pgtype.UUID      `json:"id"`
-	FirstName    string           `json:"first_name"`
-	LastName     string           `json:"last_name"`
-	Email        string           `json:"email"`
-	PasswordHash string           `json:"password_hash"`
-	PhoneNumber  *string          `json:"phone_number"`
-	Active       *bool            `json:"active"`
-	Verified     *bool            `json:"verified"`
-	CreatedAt    pgtype.Timestamp `json:"created_at"`
-	UpdatedAt    pgtype.Timestamp `json:"updated_at"`
+	ID           pgtype.UUID        `json:"id"`
+	FirstName    string             `json:"first_name"`
+	LastName     string             `json:"last_name"`
+	Email        string             `json:"email"`
+	PasswordHash string             `json:"password_hash"`
+	PhoneNumber  *string            `json:"phone_number"`
+	Nationality  string             `json:"nationality"`
+	Active       *bool              `json:"active"`
+	Verified     *bool              `json:"verified"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error) {
@@ -323,6 +533,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDR
 		&i.Email,
 		&i.PasswordHash,
 		&i.PhoneNumber,
+		&i.Nationality,
 		&i.Active,
 		&i.Verified,
 		&i.CreatedAt,
@@ -331,23 +542,59 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDR
 	return i, err
 }
 
+const incrementVerificationAttempts = `-- name: IncrementVerificationAttempts :one
+UPDATE email_verifications
+SET
+    attempts = attempts + 1,
+    locked_until = CASE
+        WHEN attempts + 1 >= $2 THEN CURRENT_TIMESTAMP + INTERVAL '15 minutes'
+        ELSE locked_until
+    END
+WHERE user_id = $1
+RETURNING attempts, locked_until
+`
+
+type IncrementVerificationAttemptsParams struct {
+	UserID   pgtype.UUID `json:"user_id"`
+	Attempts int32       `json:"attempts"`
+}
+
+type IncrementVerificationAttemptsRow struct {
+	Attempts    int32              `json:"attempts"`
+	LockedUntil pgtype.Timestamptz `json:"locked_until"`
+}
+
+func (q *Queries) IncrementVerificationAttempts(ctx context.Context, arg IncrementVerificationAttemptsParams) (IncrementVerificationAttemptsRow, error) {
+	row := q.db.QueryRow(ctx, incrementVerificationAttempts, arg.UserID, arg.Attempts)
+	var i IncrementVerificationAttemptsRow
+	err := row.Scan(&i.Attempts, &i.LockedUntil)
+	return i, err
+}
+
 const insertRefreshToken = `-- name: InsertRefreshToken :exec
 INSERT INTO refresh_tokens (
     user_id,
     token_hash,
+    family_id,
     expires_at
 )
-VALUES ($1, $2, $3)
+VALUES ($1, $2, $3, $4)
 `
 
 type InsertRefreshTokenParams struct {
 	UserID    pgtype.UUID        `json:"user_id"`
 	TokenHash string             `json:"token_hash"`
+	FamilyID  pgtype.UUID        `json:"family_id"`
 	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
 }
 
 func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) error {
-	_, err := q.db.Exec(ctx, insertRefreshToken, arg.UserID, arg.TokenHash, arg.ExpiresAt)
+	_, err := q.db.Exec(ctx, insertRefreshToken,
+		arg.UserID,
+		arg.TokenHash,
+		arg.FamilyID,
+		arg.ExpiresAt,
+	)
 	return err
 }
 
@@ -377,6 +624,35 @@ func (q *Queries) MarkEmailDeliverySent(ctx context.Context, arg MarkEmailDelive
 	return result.RowsAffected(), nil
 }
 
+const markEmailVerified = `-- name: MarkEmailVerified :one
+UPDATE email_verifications
+SET verified_at = CURRENT_TIMESTAMP
+WHERE user_id = $1
+  AND verified_at IS NULL
+  AND expires_at > CURRENT_TIMESTAMP
+  AND (locked_until IS NULL OR locked_until <= CURRENT_TIMESTAMP)
+RETURNING id
+`
+
+func (q *Queries) MarkEmailVerified(ctx context.Context, userID pgtype.UUID) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, markEmailVerified, userID)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const markPasswordResetUsed = `-- name: MarkPasswordResetUsed :exec
+UPDATE password_resets
+SET used_at = CURRENT_TIMESTAMP
+WHERE id = $1
+  AND used_at IS NULL
+`
+
+func (q *Queries) MarkPasswordResetUsed(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, markPasswordResetUsed, id)
+	return err
+}
+
 const releaseEmailDeliveryClaim = `-- name: ReleaseEmailDeliveryClaim :execrows
 UPDATE email_deliveries
 SET
@@ -397,6 +673,32 @@ type ReleaseEmailDeliveryClaimParams struct {
 
 func (q *Queries) ReleaseEmailDeliveryClaim(ctx context.Context, arg ReleaseEmailDeliveryClaimParams) (int64, error) {
 	result, err := q.db.Exec(ctx, releaseEmailDeliveryClaim, arg.IdempotencyKey, arg.ClaimToken, arg.LastError)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const releaseWelcomeEmail = `-- name: ReleaseWelcomeEmail :exec
+UPDATE users
+SET welcome_email_sent_at = NULL
+WHERE id = $1
+`
+
+func (q *Queries) ReleaseWelcomeEmail(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, releaseWelcomeEmail, id)
+	return err
+}
+
+const revokeAllRefreshTokensForUser = `-- name: RevokeAllRefreshTokensForUser :execrows
+UPDATE refresh_tokens
+SET revoked_at = CURRENT_TIMESTAMP
+WHERE user_id = $1
+  AND revoked_at IS NULL
+`
+
+func (q *Queries) RevokeAllRefreshTokensForUser(ctx context.Context, userID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeAllRefreshTokensForUser, userID)
 	if err != nil {
 		return 0, err
 	}
@@ -446,6 +748,36 @@ func (q *Queries) RevokeRefreshTokenByHash(ctx context.Context, arg RevokeRefres
 	return result.RowsAffected(), nil
 }
 
+const revokeRefreshTokenFamily = `-- name: RevokeRefreshTokenFamily :execrows
+UPDATE refresh_tokens
+SET revoked_at = CURRENT_TIMESTAMP
+WHERE family_id = $1
+  AND revoked_at IS NULL
+`
+
+func (q *Queries) RevokeRefreshTokenFamily(ctx context.Context, familyID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeRefreshTokenFamily, familyID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const revokeUnusedPasswordResetsForUser = `-- name: RevokeUnusedPasswordResetsForUser :execrows
+UPDATE password_resets
+SET used_at = CURRENT_TIMESTAMP
+WHERE user_id = $1
+  AND used_at IS NULL
+`
+
+func (q *Queries) RevokeUnusedPasswordResetsForUser(ctx context.Context, userID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeUnusedPasswordResetsForUser, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateEmailVerification = `-- name: UpdateEmailVerification :one
 UPDATE email_verifications
 SET
@@ -453,6 +785,8 @@ SET
     token_hash = $3,
     expires_at = $4,
     verified_at = NULL,
+    attempts = 0,
+    locked_until = NULL,
     created_at = CURRENT_TIMESTAMP
 WHERE user_id = $1
 RETURNING id::text
@@ -477,29 +811,20 @@ func (q *Queries) UpdateEmailVerification(ctx context.Context, arg UpdateEmailVe
 	return id, err
 }
 
-const verifyEmail = `-- name: VerifyEmail :one
-UPDATE email_verifications
-SET verified_at = CURRENT_TIMESTAMP
-WHERE user_id = $1
-  AND (
-      ($2::text <> '' AND otp_hash = $2)
-      OR
-      ($3::text <> '' AND token_hash = $3)
-  )
-  AND expires_at > CURRENT_TIMESTAMP
-  AND verified_at IS NULL
-RETURNING id
+const updateUserPassword = `-- name: UpdateUserPassword :exec
+UPDATE users
+SET
+    password_hash = $2,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
 `
 
-type VerifyEmailParams struct {
-	UserID  pgtype.UUID `json:"user_id"`
-	Column2 string      `json:"column_2"`
-	Column3 string      `json:"column_3"`
+type UpdateUserPasswordParams struct {
+	ID           pgtype.UUID `json:"id"`
+	PasswordHash string      `json:"password_hash"`
 }
 
-func (q *Queries) VerifyEmail(ctx context.Context, arg VerifyEmailParams) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, verifyEmail, arg.UserID, arg.Column2, arg.Column3)
-	var id pgtype.UUID
-	err := row.Scan(&id)
-	return id, err
+func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error {
+	_, err := q.db.Exec(ctx, updateUserPassword, arg.ID, arg.PasswordHash)
+	return err
 }

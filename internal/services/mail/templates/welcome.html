@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Welcome to Top1</title>
+</head>
+<body style="margin:0;padding:30px;background:#f4f6f4;font-family:Arial,sans-serif;color:#222;">
+    <div style="max-width:560px;margin:auto;background:#fff;padding:35px;border-radius:12px;">
+        <h1 style="color:#35a853;">Welcome to Top1, {{.FirstName}}!</h1>
+
+        <p>Your email is verified — you're officially in.</p>
+
+        <p>There are two things you can do next to get your account ready:</p>
+
+        <div style="background:#f4f6f4;padding:20px;border-radius:10px;margin:24px 0;">
+            <h2 style="font-size:17px;margin-top:0;">1. Verify your identity</h2>
+            <p style="margin:0 0 14px;">
+                Complete identity verification to unlock the full Top1 experience.
+            </p>
+            <a href="{{.IdentityURL}}"
+               style="display:inline-block;padding:11px 20px;background:#35a853;color:white;text-decoration:none;border-radius:6px;">
+                Verify identity
+            </a>
+        </div>
+
+        <div style="background:#f4f6f4;padding:20px;border-radius:10px;margin:24px 0;">
+            <h2 style="font-size:17px;margin-top:0;">2. Create your profile</h2>
+            <p style="margin:0 0 14px;">
+                Create a creator profile, a business profile, or both — whichever fits
+                what you do on Top1.
+            </p>
+            <a href="{{.CreatorURL}}"
+               style="display:inline-block;padding:11px 20px;background:#222;color:white;text-decoration:none;border-radius:6px;margin:0 8px 8px 0;">
+                Creator profile
+            </a>
+            <a href="{{.BusinessURL}}"
+               style="display:inline-block;padding:11px 20px;background:#222;color:white;text-decoration:none;border-radius:6px;margin:0 0 8px;">
+                Business profile
+            </a>
+        </div>
+
+        <p style="font-size:13px;color:#777;">
+            You can create both profiles if you need them. If you didn't create this
+            account, you can ignore this email.
+        </p>
+
+        <p style="font-size:12px;color:#999;">© Top1</p>
+    </div>
+</body>
+</html>
